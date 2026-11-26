@@ -1,0 +1,4886 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>VERDANT-X // 32px WASM Open World</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@500;700;800&display=swap');
+
+  :root {
+    --bg: #07080f;
+    --panel: rgba(12, 16, 29, 0.88);
+    --border: rgba(86, 204, 242, 0.35);
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --gold: #facc15;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  #game-wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+
+  canvas#viewport {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .vignette {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, transparent 58%, rgba(249, 246, 238, 0.55) 100%);
+    z-index: 3;
+  }
+
+  #hud-top {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    z-index: 10;
+    pointer-events: none;
+    gap: 8px;
+  }
+
+  .pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 11px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .pixel-font {
+    font-family: 'Press Start 2P', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    flex-shrink: 0;
+  }
+
+  #title-badge {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: var(--green);
+    text-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
+    letter-spacing: 1px;
+  }
+
+  #touch-controls {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: flex-start;
+    z-index: 11;
+    pointer-events: none;
+  }
+
+  #joystick-zone {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.4);
+    border: 2px solid rgba(56, 189, 248, 0.35);
+    position: relative;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  #joystick-knob {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+    border: 2px solid #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    position: absolute;
+    transform: translate(0px, 0px);
+    pointer-events: none;
+  }
+
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 6, 14, 0.88);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+  }
+
+  .modal-card {
+    background: linear-gradient(160deg, #0f172a 0%, #090d16 100%);
+    border: 2px solid var(--green);
+    border-radius: 16px;
+    padding: 24px 20px;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: 0 0 50px rgba(52, 211, 153, 0.25);
+    text-align: center;
+  }
+
+  .modal-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px;
+    line-height: 1.6;
+    background: linear-gradient(90deg, #34d399, #38bdf8, #facc15);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+
+  .modal-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+
+  .modal-sub strong {
+    color: var(--green);
+  }
+
+  .tech-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+
+  .tech-chip {
+    background: rgba(30, 41, 59, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 9.5px;
+    line-height: 1.4;
+  }
+
+  .tech-chip strong {
+    display: block;
+    color: var(--gold);
+    margin-bottom: 2px;
+    font-size: 9px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #059669, #0284c7);
+    border: 2px solid #6ee7b7;
+    color: #fff;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    padding: 14px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(5, 150, 105, 0.5);
+    transition: transform 0.12s, box-shadow 0.12s;
+    width: 100%;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(52, 211, 153, 0.65);
+  }
+
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  .hint {
+    margin-top: 12px;
+    font-size: 9.5px;
+    color: #64748b;
+    line-height: 1.6;
+  }
+
+  @media (min-width: 900px) {
+    #touch-controls { opacity: 0.6; }
+    #touch-controls:hover { opacity: 1; }
+  }
+
+  #rotate-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(4, 6, 14, 0.96);
+    color: var(--text);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    gap: 14px;
+  }
+
+  @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+    #rotate-overlay { display: flex; }
+  }
+</style>
+</head>
+<body>
+<div id="rotate-overlay">
+  <div style="font-family:'Press Start 2P',monospace;font-size:14px;color:var(--gold);line-height:1.6;">PUTAR LAYAR KE LANDSCAPE</div>
+  <div style="font-size:12px;color:var(--muted);max-width:280px;line-height:1.5;">Mode mobile wajib menggunakan layar landscape &amp; fullscreen agar kontrol dan tampilan optimal.</div>
+</div>
+<div id="game-wrap">
+  <canvas id="viewport"></canvas>
+  <div class="vignette" id="vignette-overlay"></div>
+
+  <div id="hud-top">
+    <div class="pill">
+      <span class="dot"></span>
+      <span id="fps-txt">60 FPS</span>
+      <span style="color:var(--muted)">|</span>
+      <span id="coord-txt" style="color:var(--cyan)">X:0 Y:0</span>
+    </div>
+    <div class="pill">
+      <span id="title-badge">VERDANT-X</span>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <div id="modal-start" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-title">VERDANT-X</div>
+      <p class="modal-sub">
+        2D open-world eksplorasi <strong>32px pixel tiles</strong> berorientasi portrait. Seluruh peta dan collision dihasilkan <strong>100% WebAssembly</strong>, dirender lewat <strong>WebGL shader</strong>.
+      </p>
+      <div class="tech-grid">
+        <div class="tech-chip">
+          <strong>32PX PROCEDURAL WORLD</strong>
+          Peta 512×512 tile dibuat via value-noise fBm di WASM.
+        </div>
+        <div class="tech-chip">
+          <strong>GLSL TILE RAYCASTER</strong>
+          Fullscreen fragment shader sample tilemap + atlas, 1 draw call.
+        </div>
+        <div class="tech-chip">
+          <strong>WASM COLLISION</strong>
+          AABB 4-corner sweep terhadap tile solid, wall-sliding.
+        </div>
+        <div class="tech-chip">
+          <strong>120 FPS READY</strong>
+          Zero-GC loop, requestAnimationFrame, ~1.5M pixel budget.
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-start">MULAI JELAJAH</button>
+      <div class="hint">
+        WASD / Panah: Gerak &bull; Virtual joystick kiri bawah<br>
+        Kamera mengikuti karakter dari atas
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+class Builder {
+  constructor() { this.b = []; }
+  u8(v) { this.b.push(v & 255); return this; }
+  uleb(v) { do { let x = v & 127; v >>>= 7; if (v) x |= 128; this.b.push(x); } while (v); return this; }
+  sleb(v) {
+    let more = true;
+    while (more) {
+      let byte = v & 0x7f;
+      v >>= 7;
+      if ((v === 0 && (byte & 0x40) === 0) || (v === -1 && (byte & 0x40) !== 0)) more = false;
+      else byte |= 0x80;
+      this.b.push(byte);
+    }
+    return this;
+  }
+  f32(v) { const buf = new ArrayBuffer(4); new DataView(buf).setFloat32(0, v, true); const u = new Uint8Array(buf); this.b.push(u[0],u[1],u[2],u[3]); return this; }
+  str(s) { this.uleb(s.length); for (let i = 0; i < s.length; i++) this.b.push(s.charCodeAt(i)); return this; }
+  raw(a) { for (let i = 0; i < a.length; i++) this.b.push(a[i]); return this; }
+  sec(id, fn) { const s = new Builder(); fn(s); this.u8(id).uleb(s.b.length).raw(s.b); return this; }
+  build() { return new Uint8Array([0,97,115,109,1,0,0,0, ...this.b]); }
+}
+
+class F {
+  constructor() { this.b = []; }
+  u8(v) { this.b.push(v); return this; }
+  uleb(v) { do { let x = v & 127; v >>>= 7; if (v) x |= 128; this.b.push(x); } while (v); return this; }
+  f32(v) { const buf = new ArrayBuffer(4); new DataView(buf).setFloat32(0, v, true); const u = new Uint8Array(buf); this.b.push(u[0],u[1],u[2],u[3]); return this; }
+  get(i) { return this.u8(0x20).uleb(i); }
+  set(i) { return this.u8(0x21).uleb(i); }
+  i32c(v) { return this.u8(0x41).uleb(v & 0x7f); }
+  i32cn(v) {
+    let more = true, val = v;
+    do {
+      let byte = val & 0x7f;
+      val >>= 7;
+      if ((val === 0 && (byte & 0x40) === 0) || (val === -1 && (byte & 0x40) !== 0)) more = false;
+      else byte |= 0x80;
+      this.b.push(byte);
+    } while (more);
+    return this.u8(0);
+  }
+  f32c(v) { return this.u8(0x43).f32(v); }
+  call(i) { return this.u8(0x10).uleb(i); }
+  i32add() { return this.u8(0x6a); }
+  i32mul() { return this.u8(0x6c); }
+  i32xor() { return this.u8(0x73); }
+  i32and() { return this.u8(0x71); }
+  i32shr_u() { return this.u8(0x76); }
+  i32shl() { return this.u8(0x74); }
+  i32eqz() { return this.u8(0x45); }
+  i32eq() { return this.u8(0x46); }
+  i32geu() { return this.u8(0x4f); }
+  f32add() { return this.u8(0x92); }
+  f32sub() { return this.u8(0x93); }
+  f32mul() { return this.u8(0x94); }
+  f32div() { return this.u8(0x95); }
+  f32lt() { return this.u8(0x5d); }
+  f32gt() { return this.u8(0x5e); }
+  i32truncf32s() { return this.u8(0xa8); }
+  f32converti32s() { return this.u8(0xb2); }
+  i32load8u(a, o) { return this.u8(0x2d).uleb(a).uleb(o); }
+  i32store8(a, o) { return this.u8(0x3a).uleb(a).uleb(o); }
+  f32load(a, o) { return this.u8(0x2a).uleb(a).uleb(o); }
+  f32store(a, o) { return this.u8(0x38).uleb(a).uleb(o); }
+  block() { return this.u8(0x02).u8(0x40); }
+  loop() { return this.u8(0x03).u8(0x40); }
+  if_() { return this.u8(0x04).u8(0x40); }
+  end() { return this.u8(0x0b); }
+  br(l) { return this.u8(0x0c).uleb(l); }
+  br_if(l) { return this.u8(0x0d).uleb(l); }
+  ret() { return this.u8(0x0f); }
+}
+
+function sleb32(v) {
+  const out = [];
+  let more = true;
+  while (more) {
+    let byte = v & 0x7f;
+    v >>= 7;
+    if ((v === 0 && (byte & 0x40) === 0) || (v === -1 && (byte & 0x40) !== 0)) more = false;
+    else byte |= 0x80;
+    out.push(byte);
+  }
+  return out;
+}
+
+function buildWasm() {
+  const w = new Builder();
+
+  w.sec(1, s => {
+    s.uleb(7);
+    s.u8(0x60).uleb(3).u8(0x7f).u8(0x7f).u8(0x7f).uleb(1).u8(0x7f);
+    s.u8(0x60).uleb(3).u8(0x7d).u8(0x7d).u8(0x7f).uleb(1).u8(0x7d);
+    s.u8(0x60).uleb(3).u8(0x7d).u8(0x7d).u8(0x7d).uleb(1).u8(0x7f);
+    s.u8(0x60).uleb(1).u8(0x7f).uleb(0);
+    s.u8(0x60).uleb(1).u8(0x7f).uleb(1).u8(0x7f);
+    s.u8(0x60).uleb(2).u8(0x7d).u8(0x7d).uleb(1).u8(0x7f);
+    s.u8(0x60).uleb(2).u8(0x7d).u8(0x7d).uleb(0);
+  });
+
+  w.sec(2, s => {
+    s.uleb(1).str('env').str('memory').u8(2).u8(0).uleb(5);
+  });
+
+  w.sec(3, s => {
+    s.uleb(8);
+    s.uleb(0);
+    s.uleb(1);
+    s.uleb(2);
+    s.uleb(3);
+    s.uleb(4);
+    s.uleb(5);
+    s.uleb(5);
+    s.uleb(6);
+  });
+
+  w.sec(7, s => {
+    s.uleb(2);
+    s.str('generate_world').u8(0).uleb(3);
+    s.str('move_player').u8(0).uleb(7);
+  });
+
+  w.sec(10, s => {
+    s.uleb(8);
+
+    {
+      const f = new F();
+      f.uleb(1).uleb(1).u8(0x7f);
+      f.get(0); f.i32c(0x39); f.i32mul(); f.set(3);
+      f.b = [];
+      f.uleb(1).uleb(1).u8(0x7f);
+      f.get(0); f.i32c(45); f.i32mul(); f.set(3);
+      f.b = [];
+      f.uleb(1).uleb(1).u8(0x7f);
+      f.get(0); f.set(3);
+      f.get(3); f.get(1); f.i32c(16); f.i32shl(); f.i32xor(); f.set(3);
+      f.get(3); f.get(2); f.i32xor(); f.set(3);
+      f.get(3);
+      f.u8(0x41); for (const b of sleb32(374761393)) f.u8(b);
+      f.i32mul();
+      f.u8(0x41); for (const b of sleb32(668265263)) f.u8(b);
+      f.i32add();
+      f.set(3);
+      f.get(3); f.get(3); f.i32c(13); f.i32shr_u(); f.i32xor(); f.set(3);
+      f.get(3); f.i32c(127); f.i32and(); f.set(3);
+      f.get(3);
+      f.end();
+      s.uleb(f.b.length).raw(f.b);
+    }
+
+    {
+      const f = new F();
+      f.uleb(2);
+      f.uleb(2).u8(0x7f);
+      f.uleb(10).u8(0x7d);
+      f.get(0); f.i32truncf32s(); f.set(3);
+      f.get(1); f.i32truncf32s(); f.set(4);
+      f.get(0); f.get(3); f.f32converti32s(); f.f32sub(); f.set(5);
+      f.get(1); f.get(4); f.f32converti32s(); f.f32sub(); f.set(6);
+      f.get(5); f.get(5); f.f32mul();
+      f.f32c(3.0); f.get(5); f.f32c(2.0); f.f32mul(); f.f32sub();
+      f.f32mul(); f.set(7);
+      f.get(6); f.get(6); f.f32mul();
+      f.f32c(3.0); f.get(6); f.f32c(2.0); f.f32mul(); f.f32sub();
+      f.f32mul(); f.set(8);
+      f.get(3); f.get(4); f.get(2); f.call(0); f.f32converti32s(); f.f32c(255.0); f.f32div(); f.set(9);
+      f.get(3); f.i32c(1); f.i32add(); f.get(4); f.get(2); f.call(0); f.f32converti32s(); f.f32c(255.0); f.f32div(); f.set(10);
+      f.get(3); f.get(4); f.i32c(1); f.i32add(); f.get(2); f.call(0); f.f32converti32s(); f.f32c(255.0); f.f32div(); f.set(11);
+      f.get(3); f.i32c(1); f.i32add(); f.get(4); f.i32c(1); f.i32add(); f.get(2); f.call(0); f.f32converti32s(); f.f32c(255.0); f.f32div(); f.set(12);
+      f.get(9); f.get(10); f.get(9); f.f32sub(); f.get(7); f.f32mul(); f.f32add(); f.set(13);
+      f.get(11); f.get(12); f.get(11); f.f32sub(); f.get(7); f.f32mul(); f.f32add(); f.set(14);
+      f.get(13); f.get(14); f.get(13); f.f32sub(); f.get(8); f.f32mul(); f.f32add();
+      f.end();
+      s.uleb(f.b.length).raw(f.b);
+    }
+
+    {
+      const f = new F();
+      f.uleb(0);
+      f.get(0); f.f32c(0.35); f.f32lt(); f.if_(); f.i32c(0); f.ret(); f.end();
+      f.get(0); f.f32c(0.42); f.f32lt(); f.if_(); f.i32c(1); f.ret(); f.end();
+      f.get(1); f.f32c(0.40); f.f32lt(); f.if_(); f.i32c(2); f.ret(); f.end();
+      f.get(1); f.f32c(0.70); f.f32lt(); f.if_(); f.i32c(3); f.ret(); f.end();
+      f.get(2); f.f32c(0.20); f.f32lt(); f.if_(); f.i32c(4); f.ret(); f.end();
+      f.get(2); f.f32c(0.35); f.f32lt(); f.if_(); f.i32c(5); f.ret(); f.end();
+      f.get(2); f.f32c(0.45); f.f32lt(); f.if_(); f.i32c(6); f.ret(); f.end();
+      f.i32c(2);
+      f.end();
+      s.uleb(f.b.length).raw(f.b);
+    }
+
+    {
+      const f = new F();
+      f.uleb(2);
+      f.uleb(4).u8(0x7f);
+      f.uleb(5).u8(0x7d);
+      f.i32c(0); f.set(2);
+      f.block();
+        f.loop();
+          f.get(2); f.i32c(0x7f); f.i32c(0x7f);
+          f.b = f.b.slice(0, f.b.length - 0);
+          f.b = [];
+          f.uleb(2);
+          f.uleb(4).u8(0x7f);
+          f.uleb(5).u8(0x7d);
+          f.i32c(0); f.set(2);
+          f.block();
+            f.loop();
+              f.get(2);
+              f.u8(0x41); for (const b of sleb32(512)) f.u8(b);
+              f.i32geu(); f.br_if(1);
+              f.i32c(0); f.set(1);
+              f.block();
+                f.loop();
+                  f.get(1);
+                  f.u8(0x41); for (const b of sleb32(512)) f.u8(b);
+                  f.i32geu(); f.br_if(1);
+                  f.get(1); f.f32converti32s(); f.set(5);
+                  f.get(2); f.f32converti32s(); f.set(6);
+                  f.get(5); f.f32c(64.0); f.f32div();
+                  f.get(6); f.f32c(64.0); f.f32div();
+                  f.get(0); f.call(1); f.set(7);
+                  f.get(5); f.f32c(16.0); f.f32div();
+                  f.get(6); f.f32c(16.0); f.f32div();
+                  f.get(0); f.i32c(1); f.i32add(); f.call(1); f.set(8);
+                  f.get(5); f.f32c(4.0); f.f32div();
+                  f.get(6); f.f32c(4.0); f.f32div();
+                  f.get(0); f.i32c(2); f.i32add(); f.call(1); f.set(9);
+                  f.get(7); f.get(8); f.get(9); f.call(2); f.set(4);
+                  f.i32c(16);
+                  f.get(2); f.i32c(9); f.i32shl();
+                  f.i32add();
+                  f.get(1); f.i32add();
+                  f.set(3);
+                  f.get(3); f.get(4); f.i32store8(0, 0);
+                  f.get(1); f.i32c(1); f.i32add(); f.set(1);
+                  f.br(0);
+                f.end();
+              f.end();
+              f.get(2); f.i32c(1); f.i32add(); f.set(2);
+              f.br(0);
+            f.end();
+          f.end();
+          f.end();
+          s.uleb(f.b.length).raw(f.b);
+    }
+
+    {
+      const f = new F();
+      f.uleb(0);
+      f.get(0); f.i32c(4); f.i32eq(); f.if_(); f.i32c(1); f.ret(); f.end();
+      f.get(0); f.i32c(5); f.i32eq(); f.if_(); f.i32c(1); f.ret(); f.end();
+      f.i32c(0);
+      f.end();
+      s.uleb(f.b.length).raw(f.b);
+    }
+
+    {
+      const f = new F();
+      f.uleb(1).uleb(3).u8(0x7f);
+      f.get(0); f.f32c(0.0); f.f32lt(); f.if_(); f.i32c(0); f.ret(); f.end();
+      f.get(1); f.f32c(0.0); f.f32lt(); f.if_(); f.i32c(0); f.ret(); f.end();
+      f.get(0); f.f32c(32.0); f.f32div(); f.i32truncf32s(); f.set(2);
+      f.get(1); f.f32c(32.0); f.f32div(); f.i32truncf32s(); f.set(3);
+      f.get(2); f.u8(0x41); for (const b of sleb32(512)) f.u8(b);
+      f.i32geu(); f.if_(); f.i32c(0); f.ret(); f.end();
+      f.get(3); f.u8(0x41); for (const b of sleb32(512)) f.u8(b);
+      f.i32geu(); f.if_(); f.i32c(0); f.ret(); f.end();
+      f.i32c(16);
+      f.get(3); f.i32c(9); f.i32shl();
+      f.i32add();
+      f.get(2); f.i32add();
+      f.set(4);
+      f.get(4); f.i32load8u(0, 0);
+      f.end();
+      s.uleb(f.b.length).raw(f.b);
+    }
+
+    {
+      const f = new F();
+      f.uleb(1).uleb(1).u8(0x7d);
+      f.f32c(10.0); f.set(2);
+      f.get(0); f.get(2); f.f32sub();
+      f.get(1); f.get(2); f.f32sub();
+      f.call(5); f.call(4);
+      f.if_(); f.i32c(1); f.ret(); f.end();
+      f.get(0); f.get(2); f.f32add();
+      f.get(1); f.get(2); f.f32sub();
+      f.call(5); f.call(4);
+      f.if_(); f.i32c(1); f.ret(); f.end();
+      f.get(0); f.get(2); f.f32sub();
+      f.get(1); f.get(2); f.f32add();
+      f.call(5); f.call(4);
+      f.if_(); f.i32c(1); f.ret(); f.end();
+      f.get(0); f.get(2); f.f32add();
+      f.get(1); f.get(2); f.f32add();
+      f.call(5); f.call(4);
+      f.if_(); f.i32c(1); f.ret(); f.end();
+      f.i32c(0);
+      f.end();
+      s.uleb(f.b.length).raw(f.b);
+    }
+
+    {
+      const f = new F();
+      f.uleb(1).uleb(4).u8(0x7d);
+      f.i32c(0); f.f32load(2, 0); f.set(2);
+      f.i32c(4); f.f32load(2, 0); f.set(3);
+      f.get(2); f.get(0); f.f32add(); f.set(4);
+      f.get(4); f.get(3); f.call(6); f.i32eqz();
+      f.if_(); f.get(4); f.set(2); f.end();
+      f.get(3); f.get(1); f.f32add(); f.set(5);
+      f.get(2); f.get(5); f.call(6); f.i32eqz();
+      f.if_(); f.get(5); f.set(3); f.end();
+      f.i32c(0); f.get(2); f.f32store(2, 0);
+      f.i32c(4); f.get(3); f.f32store(2, 0);
+      f.end();
+      s.uleb(f.b.length).raw(f.b);
+    }
+  });
+
+  return w.build();
+}
+
+const wasmBytes = buildWasm();
+const wasmMemory = new WebAssembly.Memory({ initial: 5 });
+const wasmModule = new WebAssembly.Module(wasmBytes);
+const wasmInstance = new WebAssembly.Instance(wasmModule, { env: { memory: wasmMemory } });
+const WASM = wasmInstance.exports;
+const RAM = wasmMemory.buffer;
+
+const PLAYER_F32 = new Float32Array(RAM, 0, 2);
+const TILEMAP_U8 = new Uint8Array(RAM, 16, 512 * 512);
+
+WASM.generate_world(1337);
+for (let i = 0; i < 512 * 512; i++) {
+  if (TILEMAP_U8[i] >= 2) TILEMAP_U8[i] = 2;
+}
+
+const SPAWN_TX = 256, SPAWN_TY = 256;
+for (let dy = -48; dy <= 48; dy++) {
+  for (let dx = -56; dx <= 56; dx++) {
+    const tx = SPAWN_TX + dx, ty = SPAWN_TY + dy;
+    if (tx < 0 || tx >= 512 || ty < 0 || ty >= 512) continue;
+    const dist = Math.hypot(dx * 0.86, dy) + Math.sin(dx * 0.20) * 3.2 + Math.cos(dy * 0.24) * 3.2;
+    if (dist > 46.5) continue;
+    TILEMAP_U8[ty * 512 + tx] = (dist > 43.0) ? 1 : 2;
+  }
+}
+
+for (let s = -40; s <= 40; s++) {
+  const pxOff = Math.round(Math.sin(s * 0.18) * 3.2);
+  const tx = SPAWN_TX + pxOff;
+  const ty = SPAWN_TY + s;
+  TILEMAP_U8[ty * 512 + tx] = 7;
+  TILEMAP_U8[ty * 512 + tx + 1] = 7;
+}
+for (let s = -42; s <= 42; s++) {
+  const pyOff = Math.round(Math.cos(s * 0.16) * 2.5);
+  const tx = SPAWN_TX + s;
+  const ty = SPAWN_TY + pyOff;
+  TILEMAP_U8[ty * 512 + tx] = 7;
+  TILEMAP_U8[(ty + 1) * 512 + tx] = 7;
+}
+TILEMAP_U8[(SPAWN_TY + 2) * 512 + (SPAWN_TX - 2)] = 5;
+TILEMAP_U8[(SPAWN_TY - 2) * 512 + (SPAWN_TX + 3)] = 5;
+TILEMAP_U8[(SPAWN_TY - 3) * 512 + (SPAWN_TX - 3)] = 5;
+
+PLAYER_F32[0] = SPAWN_TX * 32 + 16;
+PLAYER_F32[1] = SPAWN_TY * 32 + 16;
+
+const ELEVATION_U8 = new Uint8Array(512 * 512);
+
+function initElevations() {
+  for (let ty = 0; ty < 512; ty++) {
+    for (let tx = 0; tx < 512; tx++) {
+      const tid = TILEMAP_U8[ty * 512 + tx];
+      if (tid === 0 || tid === 1) {
+        ELEVATION_U8[ty * 512 + tx] = 0;
+        continue;
+      }
+      const dx = tx - SPAWN_TX;
+      const dy = ty - SPAWN_TY;
+      const dist = Math.hypot(dx * 0.86, dy);
+      if (dist > 44.0) {
+        ELEVATION_U8[ty * 512 + tx] = 0;
+        continue;
+      }
+
+      const bx = Math.floor(tx / 3) * 3 + 1;
+      const by = Math.floor(ty / 3) * 3 + 1;
+      const bdx = bx - SPAWN_TX;
+      const bdy = by - SPAWN_TY;
+      const bdist = Math.hypot(bdx * 0.86, bdy);
+
+      const n1 = Math.sin(bx * 0.08 + 0.3) * Math.cos(by * 0.08 - 0.5)
+               + Math.sin(bx * 0.04 - by * 0.045 + 1.2) * 0.75;
+      const n2 = Math.cos(bx * 0.12 - 1.1) * Math.sin(by * 0.12 + 0.8) * 0.25;
+      const rawH = n1 + n2;
+
+      const distSpawn = Math.hypot(bdx, bdy);
+      const spawnClear = Math.max(0.0, Math.min(1.0, (distSpawn - 4.0) / 5.0));
+      const shoreFade = Math.max(0.0, Math.min(1.0, (42.5 - bdist) / 8.0));
+      const hillBoost = Math.max(0.0, Math.min(1.0, (distSpawn - 7.0) / 14.0)) * shoreFade;
+      const hVal = rawH + hillBoost * 1.2;
+
+      let e = 0;
+      if (spawnClear > 0.25) {
+        if (hVal > 0.20) e = 1;
+        if (hVal > 0.65) e = 2;
+        if (hVal > 1.10) e = 3;
+        if (hVal > 1.55) e = 4;
+        if (hVal > 1.95) e = 5;
+        if (hVal > 2.30) e = 6;
+        if (hVal > 2.65) e = 7;
+      }
+
+      ELEVATION_U8[ty * 512 + tx] = e;
+    }
+  }
+
+  for (let dy = -6; dy <= -2; dy++) {
+    for (let dx = -7; dx <= -3; dx++) {
+      const tx = SPAWN_TX + dx, ty = SPAWN_TY + dy;
+      if (TILEMAP_U8[ty * 512 + tx] > 1) {
+        ELEVATION_U8[ty * 512 + tx] = 1;
+      }
+    }
+  }
+
+  for (let pass = 0; pass < 3; pass++) {
+    for (let ty = 1; ty < 511; ty++) {
+      for (let tx = 1; tx < 511; tx++) {
+        const tid = TILEMAP_U8[ty * 512 + tx];
+        if (tid === 0 || tid === 1) {
+          ELEVATION_U8[ty * 512 + tx] = 0;
+          continue;
+        }
+        const idx = ty * 512 + tx;
+        const minN = Math.min(
+          ELEVATION_U8[(ty - 1) * 512 + tx],
+          ELEVATION_U8[(ty + 1) * 512 + tx],
+          ELEVATION_U8[ty * 512 + (tx - 1)],
+          ELEVATION_U8[ty * 512 + (tx + 1)]
+        );
+        if (ELEVATION_U8[idx] > minN + 1) {
+          ELEVATION_U8[idx] = minN + 1;
+        }
+      }
+    }
+  }
+
+  ELEVATION_U8[SPAWN_TY * 512 + SPAWN_TX] = 0;
+}
+initElevations();
+
+const canvas = document.getElementById('viewport');
+const gl = canvas.getContext('webgl', {
+  alpha: false,
+  antialias: false,
+  depth: false,
+  stencil: false,
+  powerPreference: 'high-performance'
+});
+
+if (!gl) {
+  alert('WebGL tidak didukung di browser ini.');
+  throw new Error('WebGL not supported');
+}
+
+const WORLD_W = 512 * 32;
+const WORLD_H = 512 * 32;
+const ZOOM = 3.0;
+
+function compileShader(type, src) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    console.error('Shader error:', gl.getShaderInfoLog(sh), '\nSource:', src);
+    throw new Error('Shader compile failed');
+  }
+  return sh;
+}
+
+function makeProgram(vsSrc, fsSrc) {
+  const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+  const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+  const p = gl.createProgram();
+  gl.attachShader(p, vs);
+  gl.attachShader(p, fs);
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    console.error('Link error:', gl.getProgramInfoLog(p));
+    throw new Error('Program link failed');
+  }
+  return p;
+}
+
+const GLSL_SHADOW_FN = `
+vec4 getTerrainAt(vec2 tc) {
+  if (tc.x < 0.0 || tc.y < 0.0 || tc.x >= uTilemapSize.x || tc.y >= uTilemapSize.y) return vec4(0.0);
+  return texture2D(uTerrain, (tc + 0.5) / uTilemapSize);
+}
+
+float sampleBillboardShadow(vec2 stc, vec2 worldPix, float receiverZ, vec2 selfTile, float isGround) {
+  if (stc.x < 0.0 || stc.y < 0.0 || stc.x >= uTilemapSize.x || stc.y >= uTilemapSize.y) return 0.0;
+  if (selfTile.x >= -100.0 && abs(stc.x - selfTile.x) < 0.5 && abs(stc.y - selfTile.y) < 0.5) return 0.0;
+  vec4 meta = texture2D(uObjMeta, (stc + 0.5) / uTilemapSize);
+  float atlasIdx = floor(meta.r * 255.0 + 0.5);
+  if (atlasIdx < 0.5) return 0.0;
+
+  float objScale = meta.g * 3.5;
+  float bByte = floor(meta.b * 255.0 + 0.5);
+  float tall = (bByte >= 128.0) ? 2.0 : 1.0;
+  float remB = mod(bByte, 128.0);
+  float flipX = (remB >= 64.0) ? -1.0 : 1.0;
+  float remWH = mod(remB, 64.0);
+  float wVar = 0.88 + (floor(remWH / 8.0) / 7.0) * 0.24;
+  float hVar = 0.90 + (mod(remWH, 8.0) / 7.0) * 0.22;
+
+  float aByte = floor(meta.a * 255.0 + 0.5);
+  float jx = -4.0 + (floor(aByte / 16.0) / 15.0) * 8.0;
+  float jy = -2.5 + (mod(aByte, 16.0) / 15.0) * 5.0;
+
+  vec2 baseWP = (stc + vec2(0.5, 0.75)) * uTileSize + vec2(jx, jy);
+  float objElev = floor(getTerrainAt(stc).g * 255.0 + 0.2) * 16.0;
+  float wSpr = 32.0 * objScale * wVar;
+  float hSpr = 32.0 * objScale * tall * hVar;
+
+  float sh = 0.0;
+  float tHit = worldPix.y - baseWP.y;
+
+  if (abs(receiverZ - objElev) < (isGround > 0.5 ? 2.0 : 4.0) && abs(tHit) < 4.5) {
+    float rx = (worldPix.x - baseWP.x) / max(4.0, wSpr * 0.28);
+    float ry = tHit / 4.5;
+    float d2 = rx * rx + ry * ry;
+    if (d2 < 1.0) sh = max(sh, (1.0 - d2) * 0.45);
+  }
+
+  if (tHit >= 0.0) {
+    float hitX = worldPix.x + tHit * uLightRay.x;
+    float dz = (receiverZ - objElev) + tHit * uLightRay.z;
+    float vLoc = 0.90625 - dz / hSpr;
+    float swayAmp = (tall > 1.5) ? (0.012 / max(1.0, objScale * 0.6)) : 0.018;
+    float swayShift = sin(uTime * 1.9 + stc.x * 0.7 + stc.y * 0.5) * swayAmp * max(0.0, 0.90625 - vLoc);
+    float uLoc = 0.5 + ((hitX - baseWP.x) / wSpr - swayShift) * flipX;
+
+    if (uLoc >= -0.02 && uLoc <= 1.02 && vLoc >= -0.02 && vLoc <= 1.02) {
+      vec2 cell = vec2(mod(atlasIdx, 8.0), floor(atlasIdx / 8.0));
+      float penumbra = clamp(tHit / 75.0, 0.0, 1.0);
+      float maxOp = (atlasIdx >= 32.0) ? 0.48 : mix(0.84, 0.72, penumbra);
+      if (isGround > 0.5 && tHit >= 10.0) {
+        float slopeSpread = clamp(1.65 / max(0.75, uLightRay.z), 0.85, 1.65);
+        float r = mix(0.008, 0.040, penumbra) * slopeSpread;
+        float rv = r / tall;
+        float occ = 0.0;
+        if (uLoc >= 0.005 && uLoc <= 0.995 && vLoc >= 0.005 && vLoc <= 0.995) {
+          if (texture2D(uAtlas, (cell + vec2(uLoc, vLoc * tall)) / 8.0).a > 0.5) occ += 0.32;
+        }
+        for (int s = 0; s < 4; s++) {
+          vec2 off = (s == 0) ? vec2(-r, -rv) : (s == 1) ? vec2(r, -rv) : (s == 2) ? vec2(-r, rv) : vec2(r, rv);
+          vec2 p = vec2(uLoc, vLoc) + off;
+          if (p.x >= 0.005 && p.x <= 0.995 && p.y >= 0.005 && p.y <= 0.995) {
+            if (texture2D(uAtlas, (cell + vec2(p.x, p.y * tall)) / 8.0).a > 0.5) occ += 0.17;
+          }
+        }
+        sh = max(sh, occ * maxOp);
+      } else if (uLoc >= 0.005 && uLoc <= 0.995 && vLoc >= 0.005 && vLoc <= 0.995) {
+        if (texture2D(uAtlas, (cell + vec2(uLoc, vLoc * tall)) / 8.0).a > 0.5) sh = max(sh, maxOp);
+      }
+    }
+  }
+  return sh;
+}
+
+float evalSceneShadow(vec2 worldXY, float worldZ, vec2 selfTile, float isGround, float rowMask, float allowPlayer) {
+  float sh = 0.0;
+  if (rowMask > 0.5) {
+    vec2 baseTC = floor(worldXY / uTileSize);
+    for (int row = 0; row <= 4; row++) {
+      float bitPow = (row == 0) ? 1.0 : (row == 1) ? 2.0 : (row == 2) ? 4.0 : (row == 3) ? 8.0 : 16.0;
+      if (mod(floor(rowMask / bitPow), 2.0) < 0.5) continue;
+      float tcY = baseTC.y - float(row);
+      float centerY = (tcY + 0.75) * uTileSize;
+      float tRow = max(0.0, worldXY.y - centerY);
+      float xRay = worldXY.x + tRow * uLightRay.x;
+      float tcXMid = floor(xRay / uTileSize);
+      for (int dc = -1; dc <= 1; dc++) {
+        sh = max(sh, sampleBillboardShadow(vec2(tcXMid + float(dc), tcY), worldXY, worldZ, selfTile, isGround));
+        if (sh > 0.82) break;
+      }
+      if (sh > 0.82) break;
+    }
+  }
+
+  if (allowPlayer > 0.5 && selfTile.x > -500.0) {
+    float tPlayer = worldXY.y - (uCamTarget.y + 4.0);
+    if (tPlayer >= -1.0 && tPlayer <= 42.0) {
+      float pxHit = worldXY.x + max(0.0, tPlayer) * uLightRay.x;
+      float pz = (worldZ - uPlayerElev) + max(0.0, tPlayer) * uLightRay.z;
+      float pu = 0.5 + (pxHit - uCamTarget.x) / 32.0;
+      float pv = 0.86 - pz / 32.0;
+      if (pu >= -0.02 && pu <= 1.02 && pv >= -0.02 && pv <= 1.02) {
+        float pPen = clamp((max(0.0, tPlayer) + max(0.0, uPlayerElev - worldZ)) / 36.0, 0.0, 1.0);
+        if (isGround > 0.5) {
+          float pr = mix(0.012, 0.055, pPen);
+          float pOcc = 0.0;
+          if (pu >= 0.02 && pu <= 0.98 && pv >= 0.02 && pv <= 0.98) {
+            if (texture2D(uPlayerShadowTex, uPlayerShadowUV.xy + vec2(pu, pv) * uPlayerShadowUV.zw).a > 0.65) pOcc += 0.32;
+          }
+          for (int s = 0; s < 4; s++) {
+            vec2 po = (s == 0) ? vec2(-pr, -pr) : (s == 1) ? vec2(pr, -pr) : (s == 2) ? vec2(-pr, pr) : vec2(pr, pr);
+            vec2 pp = vec2(pu, pv) + po;
+            if (pp.x >= 0.02 && pp.x <= 0.98 && pp.y >= 0.02 && pp.y <= 0.98) {
+              if (texture2D(uPlayerShadowTex, uPlayerShadowUV.xy + pp * uPlayerShadowUV.zw).a > 0.65) pOcc += 0.17;
+            }
+          }
+          sh = max(sh, pOcc * mix(0.78, 0.58, pPen));
+        } else if (pu >= 0.02 && pu <= 0.98 && pv >= 0.02 && pv <= 0.98) {
+          if (texture2D(uPlayerShadowTex, uPlayerShadowUV.xy + vec2(pu, pv) * uPlayerShadowUV.zw).a > 0.65) {
+            sh = max(sh, mix(0.78, 0.58, pPen));
+          }
+        }
+      }
+    }
+    if (isGround > 0.5) {
+      float airFade = clamp(1.0 - max(0.0, uPlayerElev - worldZ) / 64.0, 0.25, 1.0);
+      vec2 pd = (worldXY - (uCamTarget + vec2(0.0, 4.0))) / vec2(7.5 * airFade, 3.5 * airFade);
+      float pDot = dot(pd, pd);
+      if (pDot < 1.0) sh = max(sh, (1.0 - pDot) * 0.52 * airFade);
+    }
+  }
+  return sh * uShadowPower;
+}
+`;
+
+const tileVS = `
+attribute vec2 aPos;
+void main() {
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const tileFS = `
+precision highp float;
+uniform sampler2D uAtlas;
+uniform sampler2D uTerrain;
+uniform sampler2D uObjMeta;
+uniform sampler2D uPlayerShadowTex;
+uniform sampler2D uRayLUT;
+uniform vec2 uCamOffset;
+uniform vec2 uCamTarget;
+uniform vec2 uResolution;
+uniform float uZoom;
+uniform vec2 uTilemapSize;
+uniform float uTileSize;
+uniform float uTime;
+uniform vec2 uVelocity;
+uniform float uPlayerElev;
+uniform float uCamElev;
+uniform vec4 uPlayerShadowUV;
+uniform float uIsMobile;
+uniform vec3 uLightRay;
+uniform float uShadowPower;
+uniform vec4 uCelestialPos;
+uniform vec4 uCelestialVis;
+uniform vec3 uSkyTop;
+uniform vec3 uSkyBot;
+uniform vec3 uMtnCol;
+uniform vec3 uSunLitTint;
+uniform vec3 uShadowCol;
+uniform vec3 uFogCol;
+uniform vec3 uCloudTop;
+uniform vec3 uCloudBot;
+uniform vec3 uFlareCol;
+uniform vec3 uWaterDeep;
+uniform float uBoatAmt;
+
+float getTile(vec2 tc) {
+  if (tc.x < 0.0 || tc.y < 0.0 || tc.x >= uTilemapSize.x || tc.y >= uTilemapSize.y) return 0.0;
+  return floor(texture2D(uTerrain, (tc + 0.5) / uTilemapSize).r * 255.0 + 0.5);
+}
+
+float fastSyGround(float s) {
+  if (s <= 0.0) return 0.0;
+  float u = sqrt(s);
+  return s * (0.09 + 1.055 * u - 0.145 * s);
+}
+
+float fastPow072(float x) {
+  float u = sqrt(x);
+  return u * (1.01417 * sqrt(u) + 0.053707) - 0.067832 * x;
+}
+
+float hash2D(float x, float y, float s) {
+  return fract(sin(x * 12.9898 + y * 78.233 + s * 37.719) * 43758.5453);
+}
+
+vec3 sampleGroundSimple(vec2 wp) {
+  vec2 tc = floor(wp / uTileSize);
+  if (tc.x < 0.0 || tc.y < 0.0 || tc.x >= uTilemapSize.x || tc.y >= uTilemapSize.y) {
+    return vec3(0.18, 0.45, 0.72);
+  }
+  vec2 lp = wp - tc * uTileSize;
+  float tid = getTile(tc);
+  if (tid == 4.0 || tid == 5.0) tid = 2.0;
+  float ax = mod(tid, 8.0);
+  float ay = floor(tid / 8.0);
+  return texture2D(uAtlas, (vec2(ax, ay) + lp / uTileSize) / 8.0).rgb;
+}
+
+${GLSL_SHADOW_FN}
+
+float cloudMask(vec2 p, vec2 c, float s) {
+  vec2 d = (p - c) / s;
+  if (d.y > 0.011) return 0.0;
+  float m = 0.0;
+  if (length(d - vec2(0.0, -0.005)) < 0.022) m = 1.0;
+  if (length(d - vec2(-0.020, 0.002)) < 0.016) m = 1.0;
+  if (length(d - vec2(0.022, 0.001)) < 0.017) m = 1.0;
+  if (length(d - vec2(0.008, -0.013)) < 0.014) m = 1.0;
+  if (m < 0.5) return 0.0;
+  if (d.y > 0.003) return 1.0;
+  return 2.0;
+}
+
+void main() {
+  vec2 screenPix = gl_FragCoord.xy;
+  screenPix.y = uResolution.y - screenPix.y;
+
+  vec2 qPix = floor(screenPix / uZoom) * uZoom + uZoom * 0.5;
+  vec2 screenUV = screenPix / uResolution;
+  vec2 qUV = qPix / uResolution;
+
+  float baseHorizonY = 0.145;
+  float xNorm = (screenUV.x - 0.5) * 2.0;
+  float qxNorm = (qUV.x - 0.5) * 2.0;
+  float curve = xNorm * xNorm * 0.065;
+  float qCurve = qxNorm * qxNorm * 0.065;
+  float curvedY = screenUV.y - curve;
+  float qCurvedY = qUV.y - qCurve;
+  float pitch = 0.16;
+  float playerYFrac = 0.58;
+
+  float syScreen = curvedY - baseHorizonY;
+  float sy = max(0.001, syScreen);
+  float sx = (screenPix.x - uResolution.x * 0.5) / uResolution.y;
+  const float playerSy = 0.5487358;
+  float syCurved = fastPow072(sy);
+  float depthPlayer = uResolution.y / uZoom;
+  float K = depthPlayer * (playerSy + pitch);
+  float dMax = K / pitch;
+  float depth = (syScreen > 0.0) ? (K / (syCurved + pitch)) : dMax;
+
+  vec2 worldPix0 = uCamTarget + vec2(sx * depth, depthPlayer - depth);
+
+  const float LAYER_H = 16.0;
+
+  vec2 hitWorldPix = worldPix0;
+  vec2 hitTileCoord = floor(worldPix0 / uTileSize);
+  float hitLayer = 0.0;
+  bool isSouthCliff = false;
+  bool isSideCliff = false;
+  float cliffZHit = 0.0;
+  vec2 cliffTile = vec2(0.0);
+  float sideSign = 0.0;
+
+  const float INV_EXP = 1.0 / 0.72;
+  float maxZ = 7.0 * LAYER_H - uCamElev;
+  float minZ = -uCamElev;
+
+  float lutU = clamp((syScreen + 0.25) / 1.15, 0.0, 1.0);
+  vec4 lut = texture2D(uRayLUT, vec2(lutU, 0.5));
+  float uStart = floor(lut.r * 255.0 + 0.5) * 256.0 + floor(lut.g * 255.0 + 0.5);
+  float uEnd   = floor(lut.b * 255.0 + 0.5) * 256.0 + floor(lut.a * 255.0 + 0.5);
+
+  float dStart = (uStart >= 65534.5) ? (dMax + 10.0) : ((uStart / 65534.0) * dMax);
+  float dEnd   = (uEnd / 65535.0) * dMax;
+
+  if (uStart < 65534.5 && maxZ > 0.001) {
+    float s = max(0.0001, K / dStart - pitch);
+    float syG = fastSyGround(s);
+    float f = (syG - syScreen) * dStart - maxZ;
+    float df = syG - syScreen - INV_EXP * (K / dStart) * (syG / s);
+    if (abs(df) > 0.001) dStart = clamp(dStart - clamp(f / df, -dMax * 0.06, dMax * 0.06), 4.0, dMax);
+  }
+  if (uCamElev > 0.01 && syScreen * dMax > uCamElev) {
+    float s = max(0.0001, K / dEnd - pitch);
+    float syG = fastSyGround(s);
+    float f = (syG - syScreen) * dEnd - minZ;
+    float df = syG - syScreen - INV_EXP * (K / dEnd) * (syG / s);
+    if (abs(df) > 0.001) dEnd = clamp(dEnd - clamp(f / df, -dMax * 0.06, dMax * 0.06), depth, dMax);
+  }
+
+  if (dStart < dEnd) {
+    vec2 pStart = uCamTarget + vec2(sx * dStart, depthPlayer - dStart);
+    vec2 tc = floor(pStart / uTileSize);
+    vec4 terrCurr = getTerrainAt(tc);
+    float elevCurr = floor(terrCurr.g * 255.0 + 0.2);
+    float maxElev4 = floor(floor(terrCurr.a * 255.0 + 0.5) / 32.0);
+    float syGS = fastSyGround(max(1e-5, K / dStart - pitch));
+    float zPrev = (syGS - syScreen) * dStart;
+
+    float currTopRel = elevCurr * LAYER_H - uCamElev;
+    if (elevCurr > 0.5 && zPrev <= currTopRel + 0.25 && zPrev >= currTopRel - LAYER_H) {
+      hitWorldPix = pStart;
+      hitTileCoord = tc;
+      hitLayer = elevCurr;
+      isSouthCliff = false;
+      isSideCliff = false;
+    } else {
+      float dPrev = dStart;
+      float dNextY = depthPlayer - (tc.y * uTileSize - uCamTarget.y);
+      float sxSign = (sx > 0.0) ? 1.0 : -1.0;
+      float dNextX = (abs(sx) > 0.0005)
+        ? (((sx > 0.0 ? tc.x + 1.0 : tc.x) * uTileSize - uCamTarget.x) / sx)
+        : 1.0e9;
+
+      for (int k = 0; k < 44; k++) {
+        if (syScreen >= 0.0 && tc.x >= 0.0 && tc.y >= 0.0 && tc.x < uTilemapSize.x && tc.y < uTilemapSize.y) {
+          vec2 bc = floor(tc * 0.25);
+          float dBlkY = depthPlayer - (bc.y * 4.0 * uTileSize - uCamTarget.y);
+          float dBlkX = (abs(sx) > 0.0005)
+            ? (((sx > 0.0 ? bc.x * 4.0 + 4.0 : bc.x * 4.0) * uTileSize - uCamTarget.x) / sx)
+            : 1.0e9;
+          float dBlkCross = min(dEnd, min(dBlkX, dBlkY));
+          if (dBlkCross > min(dNextX, dNextY) + 0.01) {
+            float syGB = fastSyGround(max(1e-5, K / dBlkCross - pitch));
+            float zBlkExit = (syGB - syScreen) * dBlkCross;
+            if (zBlkExit > maxElev4 * LAYER_H - uCamElev + 0.1) {
+              if (dBlkCross >= dEnd) break;
+              vec2 pBlk = uCamTarget + vec2(sx * dBlkCross, depthPlayer - dBlkCross);
+              bool blkSouth = (dBlkY <= dBlkX);
+              vec2 tcBlk = tc;
+              if (blkSouth) {
+                tcBlk.y = bc.y * 4.0 - 1.0;
+                tcBlk.x = clamp(floor(pBlk.x / uTileSize), bc.x * 4.0, bc.x * 4.0 + 3.0);
+              } else {
+                tcBlk.x = (sx > 0.0) ? (bc.x * 4.0 + 4.0) : (bc.x * 4.0 - 1.0);
+                tcBlk.y = clamp(floor(pBlk.y / uTileSize), bc.y * 4.0, bc.y * 4.0 + 3.0);
+              }
+              vec4 terrBlk = getTerrainAt(tcBlk);
+              float elevBlk = floor(terrBlk.g * 255.0 + 0.2);
+              float newTopRel = elevBlk * LAYER_H - uCamElev;
+              if (elevBlk > 0.5 && zBlkExit <= newTopRel + 0.05) {
+                float zWorld = zBlkExit + uCamElev;
+                float layerHit = clamp(floor(zWorld / LAYER_H) + 1.0, maxElev4 + 1.0, elevBlk);
+                float zBot = (layerHit - 1.0) * LAYER_H;
+                hitWorldPix = pBlk;
+                hitTileCoord = tcBlk;
+                hitLayer = layerHit;
+                isSouthCliff = blkSouth;
+                isSideCliff = !blkSouth;
+                cliffZHit = clamp(zWorld - zBot, 0.0, LAYER_H);
+                cliffTile = tcBlk;
+                sideSign = sxSign;
+                break;
+              }
+              dPrev = dBlkCross;
+              zPrev = zBlkExit;
+              tc = tcBlk;
+              elevCurr = elevBlk;
+              maxElev4 = floor(floor(terrBlk.a * 255.0 + 0.5) / 32.0);
+              dNextY = depthPlayer - (tc.y * uTileSize - uCamTarget.y);
+              dNextX = (abs(sx) > 0.0005)
+                ? (((sx > 0.0 ? tc.x + 1.0 : tc.x) * uTileSize - uCamTarget.x) / sx)
+                : 1.0e9;
+              continue;
+            }
+          }
+        }
+
+        float dCross = min(dNextX, dNextY);
+        if (dCross >= dEnd) {
+          float topRel = elevCurr * LAYER_H - uCamElev;
+          if (elevCurr > 0.5 && zPrev >= topRel - 0.1) {
+            float syGE = fastSyGround(max(1e-5, K / dEnd - pitch));
+            float zEnd = (syGE - syScreen) * dEnd;
+            if (zEnd <= topRel + 0.1 && zPrev >= zEnd - 0.1) {
+              float tHit = clamp((zPrev - topRel) / max(0.0001, zPrev - zEnd), 0.0, 1.0);
+              float dHit = mix(dPrev, dEnd, tHit);
+              hitWorldPix = uCamTarget + vec2(sx * dHit, depthPlayer - dHit);
+              hitTileCoord = tc;
+              hitLayer = elevCurr;
+              isSouthCliff = false;
+              isSideCliff = false;
+            }
+          }
+          break;
+        }
+
+        vec2 tcNext = tc;
+        bool steppedSouth = false;
+        if (dNextY <= dNextX) {
+          tcNext.y -= 1.0;
+          dNextY = depthPlayer - (tcNext.y * uTileSize - uCamTarget.y);
+          steppedSouth = true;
+        } else {
+          tcNext.x += sxSign;
+          dNextX = ((sx > 0.0 ? tcNext.x + 1.0 : tcNext.x) * uTileSize - uCamTarget.x) / sx;
+        }
+
+        vec4 terrNext = getTerrainAt(tcNext);
+        float elevNext = floor(terrNext.g * 255.0 + 0.2);
+
+        if (elevCurr > 0.5 || elevNext > 0.5) {
+          float syGC = fastSyGround(max(1e-5, K / dCross - pitch));
+          float zCross = (syGC - syScreen) * dCross;
+          float topRel = elevCurr * LAYER_H - uCamElev;
+
+          if (elevCurr > 0.5 && zCross <= topRel + 0.05 && zPrev >= topRel - 0.05 && zPrev >= zCross - 0.05) {
+            float tHit = clamp((zPrev - topRel) / max(0.0001, zPrev - zCross), 0.0, 1.0);
+            float dHit = mix(dPrev, dCross, tHit);
+            hitWorldPix = uCamTarget + vec2(sx * dHit, depthPlayer - dHit);
+            hitTileCoord = tc;
+            hitLayer = elevCurr;
+            isSouthCliff = false;
+            isSideCliff = false;
+            break;
+          }
+
+          float nextTopRel = elevNext * LAYER_H - uCamElev;
+          if (elevNext > elevCurr && zCross <= nextTopRel + 0.05 && zCross >= topRel - 0.05) {
+            float zWorld = zCross + uCamElev;
+            float layerHit = clamp(floor(zWorld / LAYER_H) + 1.0, elevCurr + 1.0, elevNext);
+            float zBot = (layerHit - 1.0) * LAYER_H;
+            hitWorldPix = uCamTarget + vec2(sx * dCross, depthPlayer - dCross);
+            hitTileCoord = tcNext;
+            hitLayer = layerHit;
+            isSouthCliff = steppedSouth;
+            isSideCliff = !steppedSouth;
+            cliffZHit = clamp(zWorld - zBot, 0.0, LAYER_H);
+            cliffTile = tcNext;
+            sideSign = sxSign;
+            break;
+          }
+
+          if (syScreen < 0.0 && zCross > maxZ + 0.5 && zCross > zPrev) {
+            break;
+          }
+          zPrev = zCross;
+        }
+
+        dPrev = dCross;
+        tc = tcNext;
+        elevCurr = elevNext;
+        maxElev4 = floor(floor(terrNext.a * 255.0 + 0.5) / 32.0);
+      }
+    }
+  }
+
+  if (hitLayer < 0.5 && (qCurvedY <= baseHorizonY || (uCamElev > 0.01 && syScreen * dMax <= uCamElev))) {
+    float skyBottom = baseHorizonY + ((uCamElev > 0.01) ? (uCamElev / dMax) : 0.0);
+    float tSky = clamp(qCurvedY / skyBottom, 0.0, 1.0);
+    vec3 skyCol = mix(uSkyTop, uSkyBot, tSky);
+
+    float asp = uResolution.x / uResolution.y;
+    vec2 pAspect = vec2(qUV.x * asp, qUV.y);
+
+    if (uCelestialVis.z > 0.02 && tSky < 0.88) {
+      vec2 starCell = floor(pAspect * 145.0);
+      float shStar = hash2D(starCell.x, starCell.y, 19.0);
+      if (shStar > 0.967) {
+        float twinkle = 0.58 + 0.42 * sin(uTime * (2.2 + shStar * 6.5) + shStar * 42.0);
+        float starA = uCelestialVis.z * (1.0 - tSky * 0.85) * twinkle * smoothstep(0.967, 0.995, shStar);
+        vec3 starCol = (mod(floor(starCell.x + starCell.y), 3.0) < 0.5) ? vec3(0.78, 0.88, 1.0) : vec3(1.0, 0.96, 0.86);
+        skyCol = mix(skyCol, starCol, clamp(starA, 0.0, 0.95));
+      }
+    }
+
+    if (uCelestialVis.x > 0.01) {
+      vec2 sunCenter = vec2(uCelestialPos.x * asp, uCelestialPos.y);
+      float dSun = length(pAspect - sunCenter);
+      if (dSun < 0.28) {
+        float bloom = exp(-dSun * 12.0) * uCelestialVis.x;
+        skyCol = mix(skyCol, uFlareCol, clamp(bloom * 0.78, 0.0, 0.85));
+      }
+      if (dSun < 0.036) {
+        vec3 sunCore = mix(vec3(1.0, 0.99, 0.92), uFlareCol, 0.22);
+        skyCol = mix(skyCol, sunCore, uCelestialVis.x);
+      }
+    }
+
+    if (uCelestialVis.y > 0.01) {
+      vec2 moonCenter = vec2(uCelestialPos.z * asp, uCelestialPos.w);
+      float dMoon = length(pAspect - moonCenter);
+      if (dMoon < 0.22) {
+        float halo = exp(-dMoon * 16.0) * uCelestialVis.y;
+        skyCol = mix(skyCol, vec3(0.62, 0.76, 0.98), clamp(halo * 0.45, 0.0, 0.6));
+      }
+      if (dMoon < 0.029) {
+        vec2 mPix = floor((pAspect - moonCenter) * 420.0);
+        float cr = hash2D(mPix.x, mPix.y, 91.0);
+        vec3 moonCol = (cr > 0.74) ? vec3(0.74, 0.80, 0.90) : vec3(0.95, 0.98, 1.0);
+        float rimShade = smoothstep(-0.025, 0.020, (pAspect.x - moonCenter.x) + (pAspect.y - moonCenter.y) * 0.4);
+        moonCol *= mix(0.68, 1.0, rimShade);
+        skyCol = mix(skyCol, moonCol, uCelestialVis.y);
+      }
+    }
+
+    float wrapW = asp + 0.35;
+    float cm = 0.0;
+    cm = max(cm, cloudMask(pAspect, vec2(mod(0.25 + uTime * 0.007, wrapW) - 0.17, 0.072), 1.25));
+    cm = max(cm, cloudMask(pAspect, vec2(mod(0.85 + uTime * 0.005, wrapW) - 0.17, 0.052), 0.95));
+    cm = max(cm, cloudMask(pAspect, vec2(mod(1.42 + uTime * 0.009, wrapW) - 0.17, 0.088), 1.35));
+    cm = max(cm, cloudMask(pAspect, vec2(mod(1.95 + uTime * 0.006, wrapW) - 0.17, 0.060), 0.85));
+    if (cm > 1.5) {
+      skyCol = uCloudTop;
+    } else if (cm > 0.5) {
+      skyCol = uCloudBot;
+    }
+
+    float worldScrollX = uCamTarget.x * 0.0008;
+    float mtn = skyBottom - 0.038 + sin((qUV.x + worldScrollX * 0.25) * 7.0) * 0.015 + cos((qUV.x + worldScrollX * 0.25) * 17.0) * 0.008;
+    if (qCurvedY > mtn) skyCol = mix(skyCol, uMtnCol, 0.62);
+
+    gl_FragColor = vec4(skyCol, 1.0);
+    return;
+  }
+
+  if (hitLayer < 0.5) {
+    float dFallback = (uCamElev > 0.01 && syScreen > 0.0) ? dEnd : depth;
+    hitWorldPix = uCamTarget + vec2(sx * dFallback, depthPlayer - dFallback);
+    hitTileCoord = floor(hitWorldPix / uTileSize);
+  }
+
+  vec2 tileCoord = hitTileCoord;
+  vec2 worldPix = hitWorldPix;
+  vec2 localPix = worldPix - tileCoord * uTileSize;
+
+  if (tileCoord.x < 0.0 || tileCoord.y < 0.0 ||
+      tileCoord.x >= uTilemapSize.x || tileCoord.y >= uTilemapSize.y) {
+    gl_FragColor = vec4(0.18, 0.45, 0.72, 1.0);
+    return;
+  }
+
+  vec4 tileData = getTerrainAt(tileCoord);
+  float tileId = floor(tileData.r * 255.0 + 0.5);
+  float bByte = floor(tileData.b * 255.0 + 0.5);
+  float rowMask = mod(floor(tileData.a * 255.0 + 0.5), 32.0);
+
+  float groundTileId = (tileId == 4.0 || tileId == 5.0) ? 2.0 : tileId;
+  float atlasCols = 8.0;
+  float ax = mod(groundTileId, atlasCols);
+  float ay = floor(groundTileId / atlasCols);
+  vec2 tileLocal = clamp(localPix / uTileSize, 0.001, 0.999);
+
+  vec4 color;
+  if (isSouthCliff || isSideCliff) {
+    float cliffU = isSouthCliff ? fract(worldPix.x / uTileSize) : fract(worldPix.y / uTileSize);
+    float cliffV = 1.0 - clamp(cliffZHit / LAYER_H, 0.0, 1.0);
+    float cTileId = getTile(cliffTile);
+
+    float tooth = mod(floor(cliffU * 32.0), 3.0);
+    float grassHang = 0.22 + (tooth == 1.0 ? 0.12 : (tooth == 2.0 ? 0.06 : 0.0));
+    if (mod(floor(cliffU * 16.0), 5.0) == 2.0) grassHang += 0.08;
+
+    vec4 cliffCol;
+    if (cTileId == 7.0) {
+      vec2 stPix = floor(vec2(cliffU * 32.0, cliffV * 16.0));
+      float row = mod(stPix.y, 4.0);
+      float colSt = mod(stPix.x + (floor(stPix.y / 4.0) * 8.0), 16.0);
+      bool isMorter = (row == 0.0 || colSt == 0.0);
+      float sn = hash2D(stPix.x, stPix.y, 88.0);
+      vec3 stoneBase = vec3(0.52, 0.53, 0.56) + (sn - 0.5) * 0.10;
+      if (row == 1.0 || colSt == 1.0) stoneBase += 0.10;
+      if (isMorter) stoneBase = vec3(0.32, 0.25, 0.18);
+      cliffCol = vec4(stoneBase * 0.88, 1.0);
+    } else if (cTileId == 1.0) {
+      vec2 sdPix = floor(vec2(cliffU * 32.0, cliffV * 16.0));
+      float sdn = hash2D(sdPix.x, sdPix.y, 55.0);
+      vec3 sandCliff = vec3(0.78, 0.65, 0.44) + (sdn - 0.5) * 0.08;
+      if (cliffV < 0.08) sandCliff += 0.08;
+      cliffCol = vec4(sandCliff * 0.88, 1.0);
+    } else {
+      if (cliffV < grassHang) {
+        vec3 grassTop = vec3(0.38, 0.74, 0.32);
+        vec3 grassMid = vec3(0.28, 0.60, 0.24);
+        vec3 grassDark = vec3(0.16, 0.38, 0.14);
+        if (cliffV < 0.06) {
+          cliffCol = vec4(grassTop, 1.0);
+        } else if (cliffV < grassHang - 0.04) {
+          cliffCol = vec4(grassMid, 1.0);
+        } else {
+          cliffCol = vec4(grassDark, 1.0);
+        }
+      } else {
+        vec2 dirtPix = floor(vec2(cliffU * 32.0, cliffV * 16.0));
+        float dn = hash2D(dirtPix.x, dirtPix.y, 47.0);
+        vec3 dirtBase = vec3(0.48, 0.33, 0.20);
+        if (dn < 0.20) dirtBase = vec3(0.36, 0.23, 0.13);
+        else if (dn > 0.82) dirtBase = vec3(0.58, 0.42, 0.28);
+        else if (dn > 0.65) dirtBase = vec3(0.42, 0.29, 0.18);
+
+        if (hitLayer > 1.5 && cliffZHit < 8.0 && dn > 0.45 && dn < 0.70) {
+          dirtBase = vec3(0.46, 0.45, 0.47);
+        }
+        if (cliffV < grassHang + 0.06) {
+          dirtBase *= 0.72;
+        }
+        cliffCol = vec4(dirtBase, 1.0);
+      }
+    }
+
+    if (cliffV > 0.90) {
+      cliffCol.rgb *= mix(1.0, 0.62, (cliffV - 0.90) / 0.10);
+    }
+
+    if (isSideCliff) {
+      float litSide = -sideSign * clamp(uLightRay.x, -1.0, 1.0);
+      cliffCol.rgb *= mix(0.88, litSide > 0.0 ? 1.12 : 0.70, abs(litSide));
+      if (litSide > 0.1 && cliffV < 0.055 && sy > 0.04) {
+        cliffCol.rgb = mix(cliffCol.rgb, mix(vec3(1.0, 0.99, 0.94), uFlareCol, 0.35), 0.50 * (1.0 - 0.55 * uCelestialVis.w));
+      }
+    } else {
+      cliffCol.rgb *= 0.86;
+      if (cliffV < 0.05 && sy > 0.04) {
+        cliffCol.rgb = mix(cliffCol.rgb, mix(vec3(0.96, 0.98, 0.94), uFlareCol, 0.28), 0.35 * (1.0 - 0.50 * uCelestialVis.w));
+      }
+    }
+    cliffCol.rgb *= uSunLitTint;
+
+    if (sy > 0.08) {
+      float cliffWorldZ = (hitLayer - 1.0) * LAYER_H + cliffZHit;
+      float cliffMask = mod(floor(getTerrainAt(cliffTile).a * 255.0 + 0.5), 32.0);
+      float cliffSh = evalSceneShadow(worldPix, cliffWorldZ, vec2(-200.0), 0.0, cliffMask, 1.0);
+      cliffCol.rgb = mix(cliffCol.rgb, cliffCol.rgb * uShadowCol, cliffSh * 0.80);
+    }
+
+    color = cliffCol;
+  } else if (tileId < 0.5) {
+    vec2 waveOffset = vec2(
+      sin(uTime * 2.0 + worldPix.y * 0.08) * 1.5,
+      cos(uTime * 1.6 + worldPix.x * 0.08) * 1.2
+    );
+    vec2 distLocal = mod(localPix + waveOffset + uTileSize, uTileSize) / uTileSize;
+    vec2 atlasUV = (vec2(ax, ay) + distLocal) / atlasCols;
+    color = texture2D(uAtlas, atlasUV);
+
+    float minLandDist = (bByte / 255.0) * 8.5;
+    float depthT = clamp(minLandDist / 8.0, 0.0, 1.0);
+    float darkWater = uCelestialVis.w;
+    vec3 shallowCol = mix(vec3(0.22, 0.80, 0.82), uWaterDeep * 2.1, darkWater * 0.72);
+    vec3 midCol     = mix(vec3(0.10, 0.50, 0.78), uWaterDeep * 1.45, darkWater * 0.78);
+    vec3 deepCol    = mix(vec3(0.05, 0.22, 0.45), uWaterDeep, darkWater * 0.85);
+    vec3 depthTint  = (depthT < 0.42)
+      ? mix(shallowCol, midCol, depthT / 0.42)
+      : mix(midCol, deepCol, (depthT - 0.42) / 0.58);
+    depthTint *= mix(vec3(1.0), uSunLitTint, 0.45);
+    float texWave = (color.b - 0.78) * 0.35;
+    color.rgb = depthTint + vec3(texWave * 0.4, texWave * 0.7, texWave) * (1.0 - darkWater * 0.5);
+
+    float aspW = uResolution.x / uResolution.y;
+    float ripX = sin(worldPix.y * 0.16 + uTime * 2.8) * 0.024 + cos(worldPix.x * 0.08 - uTime * 1.9) * 0.014;
+    float tRefl = clamp(1.0 - sy * 1.55, 0.0, 1.0);
+    vec3 reflSky = mix(uSkyBot, uSkyTop, tRefl * 0.82);
+    if (sy < 0.42 && abs(sin(worldPix.x * 0.008 + ripX * 6.0)) > 0.2) {
+      reflSky = mix(reflSky, uMtnCol, 0.25 * (1.0 - tRefl));
+    }
+    vec4 reflHill = getTerrainAt(vec2(tileCoord.x, tileCoord.y - 3.0));
+    if (reflHill.g * 255.0 > 0.5) {
+      vec3 hillReflCol = vec3(0.24, 0.52, 0.24) * uSunLitTint;
+      reflSky = mix(reflSky, hillReflCol, 0.35 * (0.5 + 0.5 * sin(worldPix.y * 0.25 + uTime * 2.2)));
+    }
+    if (uCelestialVis.z > 0.05) {
+      float wStar = hash2D(floor(worldPix.x * 0.28 + ripX * 25.0), floor(worldPix.y * 0.28), 19.0);
+      if (wStar > 0.968) {
+        reflSky = mix(reflSky, vec3(0.85, 0.92, 1.0), uCelestialVis.z * 0.55 * (0.5 + 0.5 * sin(uTime * 3.5 + wStar * 30.0)));
+      }
+    }
+    float fresnel = clamp(0.18 + 0.50 * (1.0 - sy * 1.25), 0.15, 0.64);
+    color.rgb = mix(color.rgb, reflSky, fresnel);
+
+    float useSunR = step(0.05, uCelestialVis.x);
+    float celX = mix(uCelestialPos.z, uCelestialPos.x, useSunR) * aspW;
+    float celVis = mix(uCelestialVis.y * 0.52, uCelestialVis.x, useSunR);
+    float dAxis = abs(screenUV.x * aspW - celX + ripX);
+    float pathEnv = exp(-dAxis * (16.0 + sy * 14.0)) * celVis;
+    float waveSpark = smoothstep(0.24, 0.92, sin(worldPix.y * 0.44 + uTime * 3.6 + sin(worldPix.x * 0.11) * 2.4));
+    vec3 glitterCol = mix(uFlareCol, vec3(1.0, 0.98, 0.92), waveSpark * 0.55);
+    color.rgb += glitterCol * pathEnv * (0.25 + 0.75 * waveSpark) * 0.90;
+
+    float flowX = worldPix.x - uTime * 10.0;
+    float sparse = sin(worldPix.x * 0.019) * cos(worldPix.y * 0.029);
+    float s1 = sin(flowX * 0.042) * cos(worldPix.y * 0.24 + sin(flowX * 0.02) * 0.35);
+    float streak = s1 * (0.70 + 0.30 * sparse);
+    vec3 strokeHi = mix(vec3(0.94, 0.99, 1.0), uFlareCol * 0.85, darkWater * 0.45 + 0.20 * (1.0 - useSunR));
+    if (streak > 0.80) {
+      color.rgb = mix(color.rgb, mix(vec3(0.42, 0.76, 0.94), uSkyBot, darkWater * 0.6), 0.35);
+    }
+    if (streak > 0.90) {
+      color.rgb = mix(color.rgb, strokeHi, 0.70);
+    }
+
+    if (uBoatAmt > 0.05) {
+      vec2 boatRel = worldPix - (uCamTarget + vec2(0.0, 9.0));
+      vec2 ell = boatRel * vec2(0.72, 1.38);
+      float ellDist = length(ell);
+      if (ellDist < 96.0) {
+        float spd = length(uVelocity);
+        vec2 fwd = (spd > 0.04) ? (uVelocity / spd) : vec2(0.0, -1.0);
+        vec2 side = vec2(-fwd.y, fwd.x);
+        float behind = -dot(boatRel, fwd);
+        float latAbs = abs(dot(boatRel, side));
+        float moveFade = smoothstep(0.04, 0.28, spd);
+        float wakeFoam = 0.0;
+
+        float dHull = (ellDist - 12.5) / 3.8;
+        float hullRim = exp(-dHull * dHull);
+        float hullRipple = 0.5 + 0.5 * sin(ellDist * 0.55 - uTime * 3.4);
+        wakeFoam = max(wakeFoam, hullRim * hullRipple * (0.18 + 0.16 * moveFade));
+
+        if (moveFade > 0.01 && behind > -5.0 && behind < 72.0) {
+          float curveSpread = 5.2 + pow(max(0.001, behind + 4.0), 0.78) * 0.78;
+          float waveBend = sin(behind * 0.36 - uTime * 8.0 + latAbs * 0.14) * 1.1;
+          float dArm = (latAbs - (curveSpread + waveBend)) / (1.7 + behind * 0.045);
+          float chevron = 0.45 + 0.55 * smoothstep(-0.3, 0.85, sin(behind * 0.48 - latAbs * 0.35 - uTime * 9.0));
+          float armEnv = exp(-dArm * dArm) * smoothstep(-5.0, 4.0, behind) * (1.0 - smoothstep(16.0, 68.0, behind));
+          wakeFoam = max(wakeFoam, armEnv * chevron * 0.62 * moveFade);
+
+          float centerW = max(1.8, 3.8 + behind * 0.12);
+          float dStern = latAbs / centerW;
+          float sternRip = smoothstep(0.05, 0.88, sin(behind * 0.52 - uTime * 9.2) * cos(dot(boatRel, side) * 0.58 + uTime * 1.5));
+          float sternEnv = exp(-dStern * dStern) * smoothstep(0.0, 5.0, behind) * (1.0 - smoothstep(6.0, 36.0, behind));
+          wakeFoam = max(wakeFoam, sternEnv * (0.24 + 0.42 * sternRip) * moveFade);
+
+          float oarDist = length(vec2(behind - 1.5, latAbs - 12.2));
+          float oarRip = 0.5 + 0.5 * sin(uTime * 6.5 - oarDist * 0.9);
+          float dOarLat = (latAbs - 12.2) / 3.2;
+          float dOarBeh = (behind - 1.5) / 5.5;
+          float oarEnv = exp(-(dOarLat * dOarLat + dOarBeh * dOarBeh));
+          wakeFoam = max(wakeFoam, oarEnv * oarRip * 0.46 * moveFade);
+        }
+
+        if (wakeFoam > 0.01) {
+          vec3 wakeCol = mix(vec3(0.90, 0.98, 1.0) * mix(vec3(1.0), uSunLitTint, 0.35), uFlareCol * 0.90, darkWater * 0.32 + 0.12 * (1.0 - useSunR));
+          color.rgb = mix(color.rgb, wakeCol, clamp(wakeFoam * uBoatAmt * 0.72, 0.0, 0.74));
+        }
+      }
+    }
+
+    if (bByte <= 46.0) {
+      float northId = getTile(tileCoord + vec2(0.0, -1.0));
+      float southId = getTile(tileCoord + vec2(0.0, 1.0));
+      float westId  = getTile(tileCoord + vec2(-1.0, 0.0));
+      float eastId  = getTile(tileCoord + vec2(1.0, 0.0));
+
+      float bankH = 10.0;
+      float fringe = mod(floor(localPix.x * 0.5), 2.0) * 1.2;
+      float waveL = sin(uTime * 2.6 + worldPix.x * 0.22) * 0.6;
+      bool inBank = false;
+      bool inLip = false;
+      bool inFoam = false;
+      float srcLand = northId;
+
+      if (northId > 0.5) {
+        if (localPix.y < 2.2 + fringe) inLip = true;
+        else if (localPix.y < bankH) inBank = true;
+        else if (localPix.y < bankH + 1.6 + waveL) inFoam = true;
+      }
+      if (northId > 0.5 && westId > 0.5) {
+        float diag = (localPix.x + localPix.y) * 0.707;
+        if (diag < 2.5) inLip = true;
+        else if (diag < bankH) inBank = true;
+        else if (diag < bankH + 1.6 + waveL) inFoam = true;
+      }
+      if (northId > 0.5 && eastId > 0.5) {
+        float diag = ((32.0 - localPix.x) + localPix.y) * 0.707;
+        if (diag < 2.5) inLip = true;
+        else if (diag < bankH) inBank = true;
+        else if (diag < bankH + 1.6 + waveL) inFoam = true;
+      }
+
+      if (inLip) {
+        color.rgb = (srcLand < 1.5) ? vec3(0.82, 0.68, 0.42) : vec3(0.26, 0.62, 0.26);
+      } else if (inBank) {
+        float strata = mod(floor(localPix.y * 0.5), 2.0) * 0.04;
+        color.rgb = ((srcLand < 1.5) ? vec3(0.60, 0.46, 0.28) : vec3(0.48, 0.33, 0.20)) + strata;
+      } else if (inFoam) {
+        color.rgb = vec3(0.88, 0.96, 1.0);
+      } else {
+        float sideWave = sin(uTime * 2.5 + worldPix.y * 0.25) * 0.5;
+        if (westId > 0.5 && localPix.x < 2.0 + sideWave) color.rgb = vec3(0.85, 0.95, 1.0);
+        if (eastId > 0.5 && localPix.x > 30.0 - sideWave) color.rgb = vec3(0.85, 0.95, 1.0);
+        if (southId > 0.5 && localPix.y > 30.2) color.rgb = vec3(0.85, 0.95, 1.0);
+      }
+    }
+  } else {
+    vec2 atlasUV = (vec2(ax, ay) + tileLocal) / atlasCols;
+    color = texture2D(uAtlas, atlasUV);
+
+    float sunRim = 0.0;
+    if (hitLayer > 0.5 && sy > 0.03) {
+      if (localPix.x > 30.8 && mod(floor(bByte / 2.0), 2.0) > 0.5) sunRim = max(sunRim, 0.90);
+      if (localPix.y < 1.2  && mod(floor(bByte / 8.0), 2.0) > 0.5) sunRim = max(sunRim, 0.84);
+      if (localPix.y > 30.7 && mod(bByte, 2.0) > 0.5)              sunRim = max(sunRim, 0.72);
+      if (localPix.x < 1.2  && mod(floor(bByte / 4.0), 2.0) > 0.5) sunRim = max(sunRim, 0.45);
+    }
+
+    float shadow = 0.0;
+    if (sy > 0.08) {
+      shadow = evalSceneShadow(worldPix, hitLayer * LAYER_H, vec2(-200.0), 1.0, rowMask, 1.0);
+    }
+
+    if (localPix.y < 2.5 && mod(floor(bByte / 16.0), 2.0) > 0.5) {
+      shadow = max(shadow, (1.0 - localPix.y / 2.5) * 0.25);
+    }
+
+    float altLift = 1.0 + hitLayer * 0.025;
+    vec3 shadowCol = color.rgb * uShadowCol;
+    color.rgb = mix(color.rgb * uSunLitTint * altLift, shadowCol, shadow);
+
+    if (sunRim > 0.01) {
+      float directSun = 1.0 - shadow * 0.82;
+      float glint = (0.90 + 0.10 * sin(uTime * 2.2 + (worldPix.x + worldPix.y) * 0.07)) * (1.0 - 0.58 * uCelestialVis.w);
+      vec3 rimCol = mix(vec3(1.0, 0.99, 0.95), uFlareCol, 0.35);
+      color.rgb = mix(color.rgb, rimCol, sunRim * directSun * glint);
+    }
+  }
+
+  float speedMag = length(uVelocity);
+  if (!isSouthCliff && !isSideCliff && tileId >= 0.5 && speedMag > 0.02) {
+    vec2 blurVec = uVelocity * 0.1 * 32.0;
+    vec3 blurCol = (uIsMobile > 0.5)
+      ? sampleGroundSimple(worldPix - blurVec * 0.65)
+      : (
+          sampleGroundSimple(worldPix - blurVec * 0.35) +
+          sampleGroundSimple(worldPix - blurVec * 0.70) +
+          sampleGroundSimple(worldPix - blurVec * 1.00)
+        ) / 3.0;
+    vec3 rawC = max(vec3(0.05), sampleGroundSimple(worldPix));
+    vec3 shadeRatio = clamp(color.rgb / rawC, vec3(0.0), vec3(1.5));
+    color.rgb = mix(color.rgb, blurCol * shadeRatio, min(1.0, speedMag) * 0.28);
+  }
+
+  if (sy < 0.16) {
+    float haze = clamp(1.0 - sy / 0.16, 0.0, 1.0);
+    float hillContrast = (isSouthCliff || isSideCliff) ? 0.68 : clamp(1.0 - hitLayer * 0.05, 0.65, 1.0);
+    float fogAmt = haze * haze * 0.78 * hillContrast;
+    if (hitLayer < 0.5) {
+      float dFrag = (uCamElev > 0.01 && syScreen > 0.0) ? dEnd : depth;
+      fogAmt = max(fogAmt, smoothstep(0.84, 0.995, dFrag / dMax));
+    }
+    color.rgb = mix(color.rgb, uFogCol, fogAmt);
+  }
+
+  gl_FragColor = color;
+}`;
+
+const tileProg = makeProgram(tileVS, tileFS);
+const tileLoc = {
+  aPos: gl.getAttribLocation(tileProg, 'aPos'),
+  atlas: gl.getUniformLocation(tileProg, 'uAtlas'),
+  terrain: gl.getUniformLocation(tileProg, 'uTerrain'),
+  objMeta: gl.getUniformLocation(tileProg, 'uObjMeta'),
+  playerTex: gl.getUniformLocation(tileProg, 'uPlayerShadowTex'),
+  rayLut: gl.getUniformLocation(tileProg, 'uRayLUT'),
+  camOffset: gl.getUniformLocation(tileProg, 'uCamOffset'),
+  camTarget: gl.getUniformLocation(tileProg, 'uCamTarget'),
+  resolution: gl.getUniformLocation(tileProg, 'uResolution'),
+  zoom: gl.getUniformLocation(tileProg, 'uZoom'),
+  tilemapSize: gl.getUniformLocation(tileProg, 'uTilemapSize'),
+  tileSize: gl.getUniformLocation(tileProg, 'uTileSize'),
+  time: gl.getUniformLocation(tileProg, 'uTime'),
+  velocity: gl.getUniformLocation(tileProg, 'uVelocity'),
+  playerElev: gl.getUniformLocation(tileProg, 'uPlayerElev'),
+  camElev: gl.getUniformLocation(tileProg, 'uCamElev'),
+  playerShadowUV: gl.getUniformLocation(tileProg, 'uPlayerShadowUV'),
+  isMobile: gl.getUniformLocation(tileProg, 'uIsMobile'),
+  lightRay: gl.getUniformLocation(tileProg, 'uLightRay'),
+  shadowPower: gl.getUniformLocation(tileProg, 'uShadowPower'),
+  celestialPos: gl.getUniformLocation(tileProg, 'uCelestialPos'),
+  celestialVis: gl.getUniformLocation(tileProg, 'uCelestialVis'),
+  skyTop: gl.getUniformLocation(tileProg, 'uSkyTop'),
+  skyBot: gl.getUniformLocation(tileProg, 'uSkyBot'),
+  mtnCol: gl.getUniformLocation(tileProg, 'uMtnCol'),
+  sunLitTint: gl.getUniformLocation(tileProg, 'uSunLitTint'),
+  shadowCol: gl.getUniformLocation(tileProg, 'uShadowCol'),
+  fogCol: gl.getUniformLocation(tileProg, 'uFogCol'),
+  cloudTop: gl.getUniformLocation(tileProg, 'uCloudTop'),
+  cloudBot: gl.getUniformLocation(tileProg, 'uCloudBot'),
+  flareCol: gl.getUniformLocation(tileProg, 'uFlareCol'),
+  waterDeep: gl.getUniformLocation(tileProg, 'uWaterDeep'),
+  boatAmt: gl.getUniformLocation(tileProg, 'uBoatAmt')
+};
+
+const playerVS = `
+attribute vec2 aClip;
+attribute vec2 aUV;
+attribute vec2 aLocal;
+attribute vec3 aWorld;
+attribute vec4 aMeta;
+varying vec2 vUV;
+varying vec2 vLocalPos;
+varying vec3 vWorldPos;
+varying vec4 vMeta;
+void main() {
+  gl_Position = vec4(aClip, 0.0, 1.0);
+  vUV = aUV;
+  vLocalPos = aLocal;
+  vWorldPos = aWorld;
+  vMeta = aMeta;
+}`;
+
+const playerFS = `
+precision highp float;
+uniform sampler2D uPlayer;
+uniform sampler2D uAtlas;
+uniform sampler2D uTerrain;
+uniform sampler2D uObjMeta;
+uniform sampler2D uPlayerShadowTex;
+uniform vec2 uResolution;
+uniform float uZoom;
+uniform float uFadeZoom;
+uniform vec2 uPlayerCenter;
+uniform vec2 uTilemapSize;
+uniform float uTileSize;
+uniform float uTime;
+uniform vec2 uCamTarget;
+uniform float uPlayerElev;
+uniform float uCamElev;
+uniform vec4 uPlayerShadowUV;
+uniform vec3 uLightRay;
+uniform float uShadowPower;
+uniform vec3 uSunLitTint;
+uniform vec3 uShadowCol;
+uniform vec3 uFogCol;
+uniform vec3 uFlareCol;
+uniform float uBoatAmt;
+varying vec2 vUV;
+varying vec2 vLocalPos;
+varying vec3 vWorldPos;
+varying vec4 vMeta;
+
+${GLSL_SHADOW_FN}
+
+void main() {
+  vec4 c = texture2D(uPlayer, vUV);
+  if (c.a < 0.01) discard;
+  float fog = vMeta.z;
+  float flagPack = vMeta.w;
+  float negFlip = (flagPack >= 128.0) ? -1.0 : 1.0;
+  float remF = mod(flagPack, 128.0);
+  float doFade = (remF >= 64.0) ? 1.0 : 0.0;
+  float remP = mod(remF, 64.0);
+  float allowPlayer = (remP >= 32.0) ? 1.0 : 0.0;
+  float rowMask = mod(remP, 32.0);
+
+  if (vMeta.x < -500.0) {
+    if (uBoatAmt > 0.5 && vLocalPos.y > 0.14) discard;
+    float txP = floor(vWorldPos.x / uTileSize);
+    float tyBase = floor(uCamTarget.y / uTileSize);
+    float screenY = uResolution.y - gl_FragCoord.y;
+    float depthPlayer = uResolution.y / uZoom;
+    const float playerSy = 0.5487358;
+    float K = depthPlayer * (playerSy + 0.16);
+    float xNorm = (gl_FragCoord.x / uResolution.x - 0.5) * 2.0;
+    float curve = xNorm * xNorm * 0.065;
+    for (int r = 1; r <= 2; r++) {
+      float tyFront = tyBase + float(r);
+      float frontElev = floor(getTerrainAt(vec2(txP, tyFront)).g * 255.0 + 0.2) * 16.0;
+      if (frontElev > vWorldPos.z + 0.5) {
+        float yEdge = tyFront * uTileSize;
+        float dEdge = max(8.0, depthPlayer - (yEdge - uCamTarget.y));
+        float s = max(0.0001, K / dEdge - 0.16);
+        float syEdge = s * (0.09 + 1.055 * sqrt(s) - 0.145 * s);
+        float screenYEdge = (syEdge + 0.145 + curve) * uResolution.y - (frontElev - uCamElev) * (depthPlayer / dEdge) * uZoom;
+        if (screenY >= screenYEdge) discard;
+      }
+    }
+  }
+  if (doFade > 0.5) {
+    vec2 pScreen = vec2(uPlayerCenter.x, uResolution.y - uPlayerCenter.y);
+    float d = length((gl_FragCoord.xy - pScreen) / (22.0 * uFadeZoom));
+    if (d < 1.25) {
+      vec2 p = floor(gl_FragCoord.xy / max(1.0, floor(uFadeZoom * 0.6)));
+      float c1 = mod(p.x + p.y, 2.0);
+      float c2 = mod(floor(p.x * 0.5) + floor(p.y * 0.5), 2.0);
+      float thresh = c1 * 0.5 + c2 * 0.25 + 0.125;
+      if (d < thresh * 1.15) discard;
+    }
+  }
+  float extShadow = 0.0;
+  if (fog < 0.50 && (rowMask > 0.5 || allowPlayer > 0.5)) {
+    extShadow = evalSceneShadow(vWorldPos.xy, vWorldPos.z, vMeta.xy, 0.0, rowMask, allowPlayer);
+  }
+  if (c.r + c.g + c.b > 0.25) {
+    vec2 worldL = normalize(vec2(uLightRay.x, -max(0.45, uLightRay.z * 0.48)));
+    float sunDot = dot(worldL, vLocalPos);
+    float sunRimLine = 0.0;
+    float wrapGlow = 0.0;
+    float lowSun = clamp(1.35 - uLightRay.z * 0.42, 0.25, 0.95);
+    float bodyShade = 0.28 + lowSun * 0.16;
+
+    if (fog < 0.65) {
+      float pxStep = (vMeta.x < -500.0) ? (1.0 / 128.0) : (1.0 / 512.0);
+      vec2 uvDir = vec2(worldL.x * negFlip, worldL.y);
+      vec4 cNear = texture2D(uPlayer, clamp(vUV + uvDir * (pxStep * 1.45), vec2(0.001), vec2(0.999)));
+      vec4 cFar  = texture2D(uPlayer, clamp(vUV + uvDir * (pxStep * 4.20), vec2(0.001), vec2(0.999)));
+
+      if (cNear.a < 0.35 || (cNear.r + cNear.g + cNear.b) < 0.16) {
+        float dirFacing = clamp(sunDot * 1.65 + 0.62, 0.0, 1.0);
+        sunRimLine = dirFacing * (1.0 - extShadow * 0.85) * 0.82;
+        bodyShade *= 0.25;
+      } else if (cFar.a < 0.45 && sunDot > -0.10) {
+        wrapGlow = clamp((sunDot + 0.10) * 1.25, 0.0, 1.0) * (1.0 - extShadow) * 0.62;
+        bodyShade *= 0.45;
+      } else {
+        float underBias = smoothstep(-0.22, 0.34, vLocalPos.y);
+        float awayBias = clamp((-sunDot + 0.15) * 0.85, 0.0, 1.0);
+        float cLuma = c.r + c.g + c.b;
+        float farLuma = cFar.r + cFar.g + cFar.b;
+        float massOcc = clamp(max(0.0, cLuma - farLuma) * 0.30, 0.0, 0.25);
+        bodyShade = clamp(0.24 + lowSun * 0.18 + awayBias * 0.42 + underBias * 0.36 + massOcc, 0.22, 0.88);
+      }
+    } else {
+      bodyShade = clamp(0.32 + (-sunDot + 0.1) * 0.35, 0.20, 0.78);
+    }
+
+    vec3 baseLit = c.rgb * uSunLitTint;
+    if (wrapGlow > 0.01) {
+      baseLit = mix(baseLit, c.rgb * (uSunLitTint * 1.15) + uFlareCol * 0.08, wrapGlow);
+    }
+    c.rgb = mix(baseLit, c.rgb * uShadowCol, bodyShade);
+    if (sunRimLine > 0.01) {
+      vec3 rimGlow = mix(vec3(1.0, 0.99, 0.95), uFlareCol, 0.62);
+      c.rgb = mix(c.rgb, rimGlow, sunRimLine);
+    }
+  } else {
+    c.rgb *= mix(vec3(1.0), uSunLitTint, 0.45);
+  }
+  if (extShadow > 0.01) {
+    c.rgb = mix(c.rgb, c.rgb * uShadowCol, extShadow * 0.82);
+  }
+  c.rgb = mix(c.rgb, uFogCol, fog);
+  gl_FragColor = c;
+}`;
+
+const playerProg = makeProgram(playerVS, playerFS);
+const playerLoc = {
+  aClip: gl.getAttribLocation(playerProg, 'aClip'),
+  aUV: gl.getAttribLocation(playerProg, 'aUV'),
+  aLocal: gl.getAttribLocation(playerProg, 'aLocal'),
+  aWorld: gl.getAttribLocation(playerProg, 'aWorld'),
+  aMeta: gl.getAttribLocation(playerProg, 'aMeta'),
+  tex: gl.getUniformLocation(playerProg, 'uPlayer'),
+  atlasTex: gl.getUniformLocation(playerProg, 'uAtlas'),
+  terrain: gl.getUniformLocation(playerProg, 'uTerrain'),
+  objMeta: gl.getUniformLocation(playerProg, 'uObjMeta'),
+  playerShadowTex: gl.getUniformLocation(playerProg, 'uPlayerShadowTex'),
+  resolution: gl.getUniformLocation(playerProg, 'uResolution'),
+  zoom: gl.getUniformLocation(playerProg, 'uZoom'),
+  fadeZoom: gl.getUniformLocation(playerProg, 'uFadeZoom'),
+  playerCenter: gl.getUniformLocation(playerProg, 'uPlayerCenter'),
+  tilemapSize: gl.getUniformLocation(playerProg, 'uTilemapSize'),
+  tileSize: gl.getUniformLocation(playerProg, 'uTileSize'),
+  time: gl.getUniformLocation(playerProg, 'uTime'),
+  camTarget: gl.getUniformLocation(playerProg, 'uCamTarget'),
+  playerElev: gl.getUniformLocation(playerProg, 'uPlayerElev'),
+  camElev: gl.getUniformLocation(playerProg, 'uCamElev'),
+  playerShadowUV: gl.getUniformLocation(playerProg, 'uPlayerShadowUV'),
+  lightRay: gl.getUniformLocation(playerProg, 'uLightRay'),
+  shadowPower: gl.getUniformLocation(playerProg, 'uShadowPower'),
+  sunLitTint: gl.getUniformLocation(playerProg, 'uSunLitTint'),
+  shadowCol: gl.getUniformLocation(playerProg, 'uShadowCol'),
+  fogCol: gl.getUniformLocation(playerProg, 'uFogCol'),
+  flareCol: gl.getUniformLocation(playerProg, 'uFlareCol'),
+  boatAmt: gl.getUniformLocation(playerProg, 'uBoatAmt')
+};
+
+const flareFS = `
+precision mediump float;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uSunVis;
+uniform vec2 uSunScreenPos;
+uniform vec3 uFlareCol;
+void main() {
+  if (uSunVis <= 0.004) discard;
+  vec2 screenPix = gl_FragCoord.xy;
+  screenPix.y = uResolution.y - screenPix.y;
+  float asp = uResolution.x / uResolution.y;
+  vec2 pAspect = vec2((screenPix.x / uResolution.x) * asp, screenPix.y / uResolution.y);
+  vec2 sunCenter = vec2(uSunScreenPos.x * asp, uSunScreenPos.y);
+  float shimmer = 0.88 + 0.12 * sin(uTime * 1.4);
+
+  vec3 col = vec3(0.0);
+  float dSun = length(pAspect - sunCenter);
+  col += uFlareCol * exp(-dSun * 4.5) * 0.18 * shimmer;
+
+  float dy = abs(pAspect.y - sunCenter.y);
+  float dx = abs(pAspect.x - sunCenter.x);
+  if (dy < 0.015) {
+    float streak = exp(-dy * 220.0) * exp(-dx * 2.8);
+    col += mix(uFlareCol, vec3(1.0), 0.35) * streak * 0.28 * shimmer;
+  }
+
+  vec2 center = vec2(0.5 * asp, 0.5);
+  vec2 axis = center - sunCenter;
+  vec2 g1 = sunCenter + axis * 0.48;
+  vec2 g2 = sunCenter + axis * 0.85;
+  vec2 g3 = sunCenter + axis * 1.25;
+  vec2 g4 = sunCenter + axis * 1.62;
+
+  col += uFlareCol * smoothstep(0.038, 0.012, length(pAspect - g1)) * 0.10 * shimmer;
+  col += vec3(0.55, 0.92, 1.0) * smoothstep(0.025, 0.008, length(pAspect - g2)) * 0.11 * shimmer;
+  col += mix(uFlareCol, vec3(1.0, 0.72, 0.65), 0.5) * (smoothstep(0.060, 0.048, length(pAspect - g3)) - smoothstep(0.045, 0.032, length(pAspect - g3))) * 0.12 * shimmer;
+  col += vec3(0.75, 0.95, 0.80) * smoothstep(0.048, 0.015, length(pAspect - g4)) * 0.09 * shimmer;
+
+  gl_FragColor = vec4(col * uSunVis, 1.0);
+}`;
+const flareProg = makeProgram(tileVS, flareFS);
+const flareLoc = {
+  aPos: gl.getAttribLocation(flareProg, 'aPos'),
+  resolution: gl.getUniformLocation(flareProg, 'uResolution'),
+  time: gl.getUniformLocation(flareProg, 'uTime'),
+  sunVis: gl.getUniformLocation(flareProg, 'uSunVis'),
+  sunScreenPos: gl.getUniformLocation(flareProg, 'uSunScreenPos'),
+  flareCol: gl.getUniformLocation(flareProg, 'uFlareCol')
+};
+
+const tileQuadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, tileQuadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+  -1, -1,  1, -1,  -1, 1,
+  -1, 1,   1, -1,   1, 1
+]), gl.STATIC_DRAW);
+
+const playerQuadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, playerQuadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+  -0.5, -0.5,   0.5, -0.5,  -0.5, 0.5,
+  -0.5, 0.5,    0.5, -0.5,   0.5, 0.5
+]), gl.STATIC_DRAW);
+
+const BATCH_STRIDE = 13;
+const BATCH_MAX_QUADS = 768;
+const BATCH_F32 = new Float32Array(BATCH_MAX_QUADS * 6 * BATCH_STRIDE);
+const batchBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, batchBuf);
+gl.bufferData(gl.ARRAY_BUFFER, BATCH_F32.byteLength, gl.DYNAMIC_DRAW);
+
+function writeQuadToBatch(vertOffset, resW, resH, sx, sy, zoom, localZoom, uvX, uvY, uvW, uvH, sqX, sqY, sway, wx, wy, wz, zCenterOff, selfX, selfY, fog, packed, rotRad = 0.0) {
+  let o = vertOffset * BATCH_STRIDE;
+  const scaleW = zoom / (localZoom > 0.001 ? localZoom : 0.001);
+  const hw = 0.5 * sqX, hh = 0.5 * sqY;
+  const zPix = 32.0 * zoom, zWld = 32.0 * scaleW;
+  const invW = 2.0 / resW, invH = 2.0 / resH;
+
+  const pxTL = -hw + sway, pxTR = hw + sway;
+  const pxBL = -hw,        pxBR = hw;
+  const pyT = -hh,         pyB = hh;
+
+  let rxTL = pxTL, ryTL = pyT;
+  let rxTR = pxTR, ryTR = pyT;
+  let rxBL = pxBL, ryBL = pyB;
+  let rxBR = pxBR, ryBR = pyB;
+  if (rotRad !== 0.0) {
+    const cr = Math.cos(rotRad), sr = Math.sin(rotRad);
+    rxTL = pxTL * cr - pyT * sr; ryTL = pxTL * sr + pyT * cr;
+    rxTR = pxTR * cr - pyT * sr; ryTR = pxTR * sr + pyT * cr;
+    rxBL = pxBL * cr - pyB * sr; ryBL = pxBL * sr + pyB * cr;
+    rxBR = pxBR * cr - pyB * sr; ryBR = pxBR * sr + pyB * cr;
+  }
+
+  const cxTL = (sx + rxTL * zPix) * invW - 1.0, cyTL = 1.0 - (sy + ryTL * zPix) * invH;
+  const cxTR = (sx + rxTR * zPix) * invW - 1.0, cyTR = 1.0 - (sy + ryTR * zPix) * invH;
+  const cxBL = (sx + rxBL * zPix) * invW - 1.0, cyBL = 1.0 - (sy + ryBL * zPix) * invH;
+  const cxBR = (sx + rxBR * zPix) * invW - 1.0, cyBR = 1.0 - (sy + ryBR * zPix) * invH;
+
+  const u0 = uvX, u1 = uvX + uvW, v0 = uvY, v1 = uvY + uvH;
+  const lxL = (sqX < 0.0) ? 0.5 : -0.5, lxR = -lxL;
+  const wxTL = wx + rxTL * zWld, wxTR = wx + rxTR * zWld;
+  const wxBL = wx + rxBL * zWld, wxBR = wx + rxBR * zWld;
+  const wzTL = wz + Math.max(0.0, zCenterOff - ryTL * zWld);
+  const wzTR = wz + Math.max(0.0, zCenterOff - ryTR * zWld);
+  const wzBL = wz + Math.max(0.0, zCenterOff - ryBL * zWld);
+  const wzBR = wz + Math.max(0.0, zCenterOff - ryBR * zWld);
+
+  BATCH_F32[o]=cxTL; BATCH_F32[o+1]=cyTL; BATCH_F32[o+2]=u0; BATCH_F32[o+3]=v0; BATCH_F32[o+4]=lxL; BATCH_F32[o+5]=-0.5; BATCH_F32[o+6]=wxTL; BATCH_F32[o+7]=wy; BATCH_F32[o+8]=wzTL; BATCH_F32[o+9]=selfX; BATCH_F32[o+10]=selfY; BATCH_F32[o+11]=fog; BATCH_F32[o+12]=packed; o+=13;
+  BATCH_F32[o]=cxTR; BATCH_F32[o+1]=cyTR; BATCH_F32[o+2]=u1; BATCH_F32[o+3]=v0; BATCH_F32[o+4]=lxR; BATCH_F32[o+5]=-0.5; BATCH_F32[o+6]=wxTR; BATCH_F32[o+7]=wy; BATCH_F32[o+8]=wzTR; BATCH_F32[o+9]=selfX; BATCH_F32[o+10]=selfY; BATCH_F32[o+11]=fog; BATCH_F32[o+12]=packed; o+=13;
+  BATCH_F32[o]=cxBL; BATCH_F32[o+1]=cyBL; BATCH_F32[o+2]=u0; BATCH_F32[o+3]=v1; BATCH_F32[o+4]=lxL; BATCH_F32[o+5]=0.5;  BATCH_F32[o+6]=wxBL; BATCH_F32[o+7]=wy; BATCH_F32[o+8]=wzBL; BATCH_F32[o+9]=selfX; BATCH_F32[o+10]=selfY; BATCH_F32[o+11]=fog; BATCH_F32[o+12]=packed; o+=13;
+  BATCH_F32[o]=cxBL; BATCH_F32[o+1]=cyBL; BATCH_F32[o+2]=u0; BATCH_F32[o+3]=v1; BATCH_F32[o+4]=lxL; BATCH_F32[o+5]=0.5;  BATCH_F32[o+6]=wxBL; BATCH_F32[o+7]=wy; BATCH_F32[o+8]=wzBL; BATCH_F32[o+9]=selfX; BATCH_F32[o+10]=selfY; BATCH_F32[o+11]=fog; BATCH_F32[o+12]=packed; o+=13;
+  BATCH_F32[o]=cxTR; BATCH_F32[o+1]=cyTR; BATCH_F32[o+2]=u1; BATCH_F32[o+3]=v0; BATCH_F32[o+4]=lxR; BATCH_F32[o+5]=-0.5; BATCH_F32[o+6]=wxTR; BATCH_F32[o+7]=wy; BATCH_F32[o+8]=wzTR; BATCH_F32[o+9]=selfX; BATCH_F32[o+10]=selfY; BATCH_F32[o+11]=fog; BATCH_F32[o+12]=packed; o+=13;
+  BATCH_F32[o]=cxBR; BATCH_F32[o+1]=cyBR; BATCH_F32[o+2]=u1; BATCH_F32[o+3]=v1; BATCH_F32[o+4]=lxR; BATCH_F32[o+5]=0.5;  BATCH_F32[o+6]=wxBR; BATCH_F32[o+7]=wy; BATCH_F32[o+8]=wzBR; BATCH_F32[o+9]=selfX; BATCH_F32[o+10]=selfY; BATCH_F32[o+11]=fog; BATCH_F32[o+12]=packed;
+  return vertOffset + 6;
+}
+
+class Canvas2D {
+  constructor(w, h) {
+    this.w = w;
+    this.h = h;
+    this.data = new Uint8Array(w * h * 4);
+  }
+
+  set(x, y, r, g, b, a = 255) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = (y * this.w + x) * 4;
+    this.data[i] = r;
+    this.data[i + 1] = g;
+    this.data[i + 2] = b;
+    this.data[i + 3] = a;
+  }
+
+  blend(x, y, r, g, b, a = 255) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h || a <= 0) return;
+    const i = (y * this.w + x) * 4;
+    const bgA = this.data[i + 3] / 255;
+    const fgA = a / 255;
+    const outA = fgA + bgA * (1 - fgA);
+    if (outA <= 0) return;
+    this.data[i] = Math.round((r * fgA + this.data[i] * bgA * (1 - fgA)) / outA);
+    this.data[i + 1] = Math.round((g * fgA + this.data[i + 1] * bgA * (1 - fgA)) / outA);
+    this.data[i + 2] = Math.round((b * fgA + this.data[i + 2] * bgA * (1 - fgA)) / outA);
+    this.data[i + 3] = Math.round(outA * 255);
+  }
+
+  rect(x, y, w, h, r, g, b, a = 255) {
+    for (let py = y; py < y + h; py++) {
+      for (let px = x; px < x + w; px++) {
+        this.set(px, py, r, g, b, a);
+      }
+    }
+  }
+
+  rectBlend(x, y, w, h, r, g, b, a = 255) {
+    for (let py = y; py < y + h; py++) {
+      for (let px = x; px < x + w; px++) {
+        this.blend(px, py, r, g, b, a);
+      }
+    }
+  }
+
+  circle(cx, cy, radius, r, g, b, a = 255) {
+    const r2 = radius * radius;
+    const minX = Math.floor(cx - radius), maxX = Math.ceil(cx + radius);
+    const minY = Math.floor(cy - radius), maxY = Math.ceil(cy + radius);
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const dx = px - cx, dy = py - cy;
+        if (dx * dx + dy * dy <= r2) {
+          this.set(px, py, r, g, b, a);
+        }
+      }
+    }
+  }
+
+  circleBlend(cx, cy, radius, r, g, b, a = 255) {
+    const r2 = radius * radius;
+    const minX = Math.floor(cx - radius), maxX = Math.ceil(cx + radius);
+    const minY = Math.floor(cy - radius), maxY = Math.ceil(cy + radius);
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const dx = px - cx, dy = py - cy;
+        if (dx * dx + dy * dy <= r2) {
+          this.blend(px, py, r, g, b, a);
+        }
+      }
+    }
+  }
+
+  ellipseBlend(cx, cy, rx, ry, r, g, b, a = 255) {
+    const minX = Math.floor(cx - rx), maxX = Math.ceil(cx + rx);
+    const minY = Math.floor(cy - ry), maxY = Math.ceil(cy + ry);
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const dx = (px - cx) / rx, dy = (py - cy) / ry;
+        if (dx * dx + dy * dy <= 1) {
+          this.blend(px, py, r, g, b, a);
+        }
+      }
+    }
+  }
+}
+
+function hash2(x, y, s = 0) {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+function drawWaterTile(c, ox, oy) {
+  const TAU = Math.PI * 2;
+  for (let y = 0; y < 32; y++) {
+    const ay = (y / 32) * TAU;
+    for (let x = 0; x < 32; x++) {
+      const ax = (x / 32) * TAU;
+      const w1 = Math.sin(ax * 2 + Math.cos(ay * 2) * 0.85);
+      const w2 = Math.cos(ay * 3 - ax + Math.sin(ax * 2) * 0.5);
+      const w = w1 * 0.55 + w2 * 0.45;
+      const r = Math.round(24 + (w + 1) * 9);
+      const g = Math.round(104 + (w + 1) * 20);
+      const b = Math.round(178 + (w + 1) * 22);
+      c.set(ox + x, oy + y, r, g, b, 255);
+    }
+  }
+  const sparkles = [
+    [4, 5], [5, 5], [6, 6],
+    [18, 12], [19, 11], [20, 11],
+    [10, 21], [11, 21], [12, 22],
+    [25, 27], [26, 26], [27, 26]
+  ];
+  for (const [sx, sy] of sparkles) {
+    c.blend(ox + sx, oy + sy, 145, 225, 255, 130);
+  }
+}
+
+function drawSandTile(c, ox, oy) {
+  const TAU = Math.PI * 2;
+  for (let y = 0; y < 32; y++) {
+    const ay = (y / 32) * TAU;
+    for (let x = 0; x < 32; x++) {
+      const ax = (x / 32) * TAU;
+      const n = hash2(x, y, 12);
+      const dune = Math.sin(ax + ay * 2) * 0.06;
+      const v = 0.89 + dune + (n * 0.12);
+      const r = Math.min(255, Math.round(226 * v));
+      const g = Math.min(255, Math.round(188 * v));
+      const b = Math.min(255, Math.round(124 * v));
+      c.set(ox + x, oy + y, r, g, b, 255);
+    }
+  }
+  for (let d = 0; d < 3; d++) {
+    const startY = 8 + d * 10;
+    for (let x = 0; x < 32; x++) {
+      const ry = Math.floor(startY + Math.sin((x / 32) * TAU * 2) * 1.5) % 32;
+      c.blend(ox + x, oy + ry, 248, 220, 165, 80);
+      c.blend(ox + x, oy + ((ry + 1) % 32), 195, 150, 95, 70);
+    }
+  }
+  const details = [
+    { x: 7, y: 11, col: [130, 105, 85], shadow: [100, 75, 55] },
+    { x: 23, y: 22, col: [145, 120, 95], shadow: [110, 85, 65] },
+    { x: 19, y: 6, col: [250, 242, 235], shadow: [180, 145, 110] }
+  ];
+  for (const dt of details) {
+    c.set(ox + dt.x, oy + dt.y + 1, dt.shadow[0], dt.shadow[1], dt.shadow[2], 220);
+    c.set(ox + dt.x, oy + dt.y, dt.col[0], dt.col[1], dt.col[2], 255);
+    c.set(ox + dt.x + 1, oy + dt.y, dt.col[0] + 15, dt.col[1] + 15, dt.col[2] + 15, 255);
+  }
+}
+
+function drawGrassTile(c, ox, oy) {
+  const TAU = Math.PI * 2;
+  for (let y = 0; y < 32; y++) {
+    const ay = (y / 32) * TAU;
+    for (let x = 0; x < 32; x++) {
+      const ax = (x / 32) * TAU;
+      const n = hash2(x, y, 25);
+      const wave = Math.sin(ax * 2 + ay) * 0.04;
+      const v = 0.90 + wave + n * 0.16;
+      const r = Math.min(255, Math.round(52 * v));
+      const g = Math.min(255, Math.round(145 * v));
+      const b = Math.min(255, Math.round(58 * v));
+      c.set(ox + x, oy + y, r, g, b, 255);
+    }
+  }
+  const tufts = [
+    { x: 4, y: 6 }, { x: 18, y: 4 }, { x: 27, y: 9 },
+    { x: 11, y: 15 }, { x: 23, y: 19 }, { x: 6, y: 24 }, { x: 17, y: 26 }
+  ];
+  for (const t of tufts) {
+    c.set(ox + t.x, oy + t.y, 40, 115, 45, 255);
+    c.set(ox + t.x - 1, oy + t.y - 1, 75, 185, 80, 255);
+    c.set(ox + t.x - 1, oy + t.y - 2, 125, 225, 100, 255);
+    c.set(ox + t.x, oy + t.y - 1, 85, 195, 90, 255);
+    c.set(ox + t.x, oy + t.y - 2, 135, 235, 110, 255);
+    c.set(ox + t.x + 1, oy + t.y - 1, 75, 180, 80, 255);
+    c.set(ox + t.x + 2, oy + t.y - 2, 125, 225, 100, 255);
+    c.blend(ox + t.x, oy + t.y + 1, 28, 85, 32, 180);
+    c.blend(ox + t.x + 1, oy + t.y + 1, 28, 85, 32, 180);
+  }
+  const clovers = [{ x: 14, y: 9 }, { x: 26, y: 27 }];
+  for (const cl of clovers) {
+    c.set(ox + cl.x - 1, oy + cl.y, 110, 215, 95, 255);
+    c.set(ox + cl.x + 1, oy + cl.y, 110, 215, 95, 255);
+    c.set(ox + cl.x, oy + cl.y - 1, 130, 235, 115, 255);
+    c.set(ox + cl.x, oy + cl.y, 35, 110, 40, 255);
+  }
+}
+
+function drawDarkGrassTile(c, ox, oy) {
+  const TAU = Math.PI * 2;
+  for (let y = 0; y < 32; y++) {
+    const ay = (y / 32) * TAU;
+    for (let x = 0; x < 32; x++) {
+      const ax = (x / 32) * TAU;
+      const n = hash2(x, y, 38);
+      const wave = Math.cos(ax - ay * 2) * 0.04;
+      const v = 0.89 + wave + n * 0.16;
+      const r = Math.min(255, Math.round(46 * v));
+      const g = Math.min(255, Math.round(134 * v));
+      const b = Math.min(255, Math.round(54 * v));
+      c.set(ox + x, oy + y, r, g, b, 255);
+    }
+  }
+  const tufts = [
+    { x: 6, y: 8 }, { x: 20, y: 6 }, { x: 13, y: 17 }, { x: 25, y: 21 }, { x: 9, y: 26 }
+  ];
+  for (const t of tufts) {
+    c.set(ox + t.x, oy + t.y, 38, 112, 44, 255);
+    c.set(ox + t.x - 1, oy + t.y - 1, 72, 178, 76, 255);
+    c.set(ox + t.x, oy + t.y - 1, 82, 188, 86, 255);
+    c.set(ox + t.x + 1, oy + t.y - 1, 72, 178, 76, 255);
+    c.set(ox + t.x, oy + t.y - 2, 122, 222, 102, 255);
+  }
+}
+
+function outlineRect(c, ox, oy, w, h, col = [26, 22, 32]) {
+  const alpha = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      alpha[y * w + x] = c.data[((oy + y) * c.w + (ox + x)) * 4 + 3];
+    }
+  }
+  const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && alpha[y * w + x] >= 180;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (solid(x, y)) continue;
+      if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
+        c.set(ox + x, oy + y, col[0], col[1], col[2], 255);
+      }
+    }
+  }
+}
+
+function drawScaled2x(dst, ax, ay, fn32) {
+  const tmp = new Canvas2D(32, 32);
+  fn32(tmp, 0, 0);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const i = (y * 32 + x) * 4;
+      const r = tmp.data[i], g = tmp.data[i + 1], b = tmp.data[i + 2], a = tmp.data[i + 3];
+      dst.set(ax + x * 2,     ay + y * 2,     r, g, b, a);
+      dst.set(ax + x * 2 + 1, ay + y * 2,     r, g, b, a);
+      dst.set(ax + x * 2,     ay + y * 2 + 1, r, g, b, a);
+      dst.set(ax + x * 2 + 1, ay + y * 2 + 1, r, g, b, a);
+    }
+  }
+}
+
+function paintFoliageClusters(c, ox, oy, clusters, pal, seed) {
+  for (const b of clusters) {
+    c.circle(ox + b.cx, oy + b.cy + 1.5, b.r, pal.deep[0], pal.deep[1], pal.deep[2], 255);
+  }
+  for (const b of clusters) {
+    c.circleBlend(ox + b.cx + 0.5, oy + b.cy - 0.5, b.r * 0.90, pal.mid[0], pal.mid[1], pal.mid[2], 245);
+  }
+  for (const b of clusters) {
+    const r2 = b.r * b.r;
+    const minX = Math.floor(b.cx - b.r), maxX = Math.ceil(b.cx + b.r);
+    const minY = Math.floor(b.cy - b.r), maxY = Math.ceil(b.cy + b.r);
+    for (let y = minY; y <= maxY; y += 2) {
+      for (let x = minX; x <= maxX; x += 2) {
+        const dx = x - b.cx, dy = y - b.cy;
+        if (dx * dx + dy * dy > r2 * 0.88) continue;
+        const sun = (dx - dy * 0.9) / Math.max(1, b.r);
+        const n = hash2(x, y, seed + Math.round(b.cx));
+        let col = pal.mid;
+        if (sun > 0.25 || (sun > -0.1 && n > 0.52)) col = pal.light;
+        if (sun > 0.65 && n > 0.40) col = pal.bright;
+        if (sun < -0.55 && n < 0.65) col = pal.deep;
+        c.rectBlend(ox + x, oy + y, 2, 2, col[0], col[1], col[2], 235);
+      }
+    }
+  }
+}
+
+function drawBarkTrunk(c, ox, oy, yTop, yBot, wBot, wTop, leanFn, pal, opts = {}) {
+  const { isBirch = false, hasRings = false, roots = true, seed = 11 } = opts;
+  for (let y = yTop; y <= yBot; y++) {
+    const t = (y - yTop) / Math.max(1, yBot - yTop);
+    const flare = roots ? Math.pow(Math.max(0, (t - 0.72) / 0.28), 2.0) * (wBot * 0.75) : 0;
+    const hw = wTop + (wBot - wTop) * t + flare;
+    const cx = 32 + leanFn(t);
+    const minX = Math.round(cx - hw), maxX = Math.round(cx + hw);
+    for (let x = minX; x <= maxX; x++) {
+      const nx = (x - cx) / Math.max(0.5, hw);
+      const ridge = hash2(Math.floor(x / 1), Math.floor(y / 3), seed);
+      let col = pal.mid;
+      if (nx < -0.35) col = pal.dark;
+      else if (nx > 0.30) col = pal.light;
+      if (!isBirch && ridge > 0.75 && Math.abs(nx) < 0.6) col = pal.dark;
+      if (isBirch && (y % 5 === 0) && ridge > 0.55 && Math.abs(nx) < 0.75) col = pal.dark;
+      if (hasRings && y % 4 === 0) col = pal.dark;
+      if (y <= yTop + 4) col = pal.dark;
+      c.set(ox + x, oy + y, col[0], col[1], col[2], 255);
+    }
+  }
+  if (roots) {
+    const baseCx = 32 + leanFn(1.0);
+    c.ellipseBlend(ox + baseCx - wBot * 0.9, oy + yBot, 2.5, 1.5, pal.dark[0], pal.dark[1], pal.dark[2], 255);
+    c.ellipseBlend(ox + baseCx + wBot * 0.9, oy + yBot, 2.5, 1.5, pal.mid[0], pal.mid[1], pal.mid[2], 255);
+  }
+}
+
+function drawBranch(c, ox, oy, x0, y0, x1, y1, r0, r1, pal) {
+  const steps = Math.max(4, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = x0 + (x1 - x0) * t;
+    const y = y0 + (y1 - y0) * t;
+    const r = r0 + (r1 - r0) * t;
+    c.circle(ox + x, oy + y, r, pal.dark[0], pal.dark[1], pal.dark[2], 255);
+    c.circleBlend(ox + x + 0.5, oy + y - 0.4, r * 0.6, pal.light[0], pal.light[1], pal.light[2], 220);
+  }
+}
+
+function drawFacetedRock(c, ox, oy, shapeFn, pal, mossSpots, seed) {
+  for (let y = 10; y <= 59; y++) {
+    for (let x = 6; x <= 57; x++) {
+      const h = shapeFn(x, y);
+      if (h <= 0) continue;
+      const ridge = 34 + Math.sin(x * 0.22 + seed) * 4.5 + Math.cos(x * 0.45) * 2.0;
+      const n = hash2(Math.floor(x / 2), Math.floor(y / 2), seed);
+      let col;
+      if (y < ridge - 2) {
+        const sun = ((x - 16) / 36) - ((y - 16) / 28);
+        if (sun > 0.12) col = pal.bright;
+        else if (sun > -0.25) col = pal.light;
+        else col = pal.mid;
+      } else if (y < ridge + 1.5) {
+        col = pal.bright;
+      } else {
+        col = (x > 36 && y > 44) ? pal.deep : pal.dark;
+      }
+      const crack = Math.abs(Math.sin((x * 0.14 + y * 0.32) + seed));
+      if (crack < 0.08 && n > 0.45) col = pal.deep;
+      else if (n > 0.84) col = pal.bright;
+      else if (n < 0.14) col = pal.deep;
+      c.set(ox + x, oy + y, col[0], col[1], col[2], 255);
+    }
+  }
+  for (const [mx, my, mr] of mossSpots) {
+    c.circleBlend(ox + mx, oy + my, mr, 58, 152, 62, 235);
+    c.circleBlend(ox + mx + 0.8, oy + my - 0.8, mr * 0.55, 118, 214, 92, 235);
+  }
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+const GRANITE_PAL = {
+  bright: [230, 240, 255], light: [176, 194, 224], mid: [126, 144, 178],
+  dark: [82, 94, 134], deep: [52, 58, 92]
+};
+const SANDROCK_PAL = {
+  bright: [255, 214, 146], light: [238, 162, 92], mid: [208, 118, 68],
+  dark: [152, 78, 52], deep: [98, 48, 38]
+};
+const BARK_OAK = { dark: [68, 38, 22], mid: [112, 66, 36], light: [158, 102, 56] };
+const BARK_PINE = { dark: [72, 34, 28], mid: [124, 58, 42], light: [168, 88, 58] };
+const BARK_BIRCH = { dark: [64, 58, 78], mid: [228, 224, 216], light: [252, 248, 240] };
+const BARK_SAKURA = { dark: [58, 34, 48], mid: [98, 56, 72], light: [142, 86, 104] };
+
+function drawSmallBoulder64(c, ox, oy) {
+  drawFacetedRock(c, ox, oy, (x, y) => {
+    const dx = (x - 32) / 16.0, dy = (y - 43) / 14.5;
+    const jag = Math.sin(x * 0.3 + y * 0.2) * 0.08;
+    return (dx * dx + dy * dy + Math.abs(dx) * 0.25 + jag <= 1.0 && y <= 58) ? 1 : 0;
+  }, GRANITE_PAL, [[24, 34, 3.0], [34, 32, 2.2]], 77);
+}
+
+function drawRockCluster64(c, ox, oy) {
+  drawFacetedRock(c, ox, oy, (x, y) => {
+    const main = Math.hypot((x - 29) / 17.5, (y - 39) / 18.0) + Math.sin(x * 0.28) * 0.07 <= 1.0;
+    const subR = Math.hypot((x - 46) / 9.5, (y - 48) / 9.5) <= 1.0;
+    const subL = Math.hypot((x - 14) / 8.0, (y - 50) / 7.5) <= 1.0;
+    return ((main || subR || subL) && y <= 58) ? 1 : 0;
+  }, GRANITE_PAL, [[22, 27, 3.6], [30, 25, 2.8], [45, 43, 2.5]], 91);
+}
+
+function drawMossyOutcrop64(c, ox, oy) {
+  drawFacetedRock(c, ox, oy, (x, y) => {
+    const dx = (x - 32) / 24.0, dy = (y - 47) / 11.0;
+    const step = (y < 43) ? Math.abs(x - 28) / 16.0 : 0;
+    return (dx * dx + dy * dy + step * 0.35 <= 1.0 && y <= 58) ? 1 : 0;
+  }, GRANITE_PAL, [[20, 39, 4.0], [28, 37, 4.5], [38, 40, 3.8], [46, 44, 3.0]], 113);
+}
+
+function drawSandstoneRock64(c, ox, oy) {
+  drawFacetedRock(c, ox, oy, (x, y) => {
+    const topW = 11 + (y - 20) * 0.32;
+    const wob = Math.sin(y * 0.45) * 2.2;
+    return (y >= 20 && y <= 58 && Math.abs(x - 32 + wob) <= topW) ? 1 : 0;
+  }, SANDROCK_PAL, [[27, 22, 1.8]], 131);
+}
+
+function drawSplitBoulders64(c, ox, oy) {
+  drawFacetedRock(c, ox, oy, (x, y) => {
+    const left = Math.hypot((x - 22) / 12.5, (y - 42) / 16.0) + Math.cos(y * 0.3) * 0.08 <= 1.0;
+    const right = Math.hypot((x - 42) / 13.5, (y - 44) / 14.5) + Math.sin(y * 0.35) * 0.08 <= 1.0;
+    const cleft = (Math.abs(x - 32) < 2.0 && y < 48);
+    return ((left || right) && !cleft && y <= 58) ? 1 : 0;
+  }, GRANITE_PAL, [[19, 30, 3.0], [42, 34, 2.8]], 157);
+}
+
+function drawStoneCairn64(c, ox, oy) {
+  const blocks = [
+    { x: 17, y: 47, w: 30, h: 11 },
+    { x: 20, y: 35, w: 24, h: 12 },
+    { x: 23, y: 23, w: 18, h: 12 },
+    { x: 26, y: 15, w: 12, h: 8 }
+  ];
+  for (const b of blocks) {
+    for (let y = b.y; y < b.y + b.h; y++) {
+      for (let x = b.x; x < b.x + b.w; x++) {
+        if ((x === b.x || x === b.x + b.w - 1) && (y === b.y || y === b.y + b.h - 1)) continue;
+        let col = GRANITE_PAL.mid;
+        if (y <= b.y + 1 || x >= b.x + b.w - 3) col = GRANITE_PAL.light;
+        if (y >= b.y + b.h - 2 || x <= b.x + 2) col = GRANITE_PAL.dark;
+        if (y === b.y && x > b.x + b.w * 0.4) col = GRANITE_PAL.bright;
+        c.set(ox + x, oy + y, col[0], col[1], col[2], 255);
+      }
+    }
+  }
+  c.circleBlend(ox + 22, oy + 36, 3.5, 62, 160, 68, 240);
+  c.circleBlend(ox + 42, oy + 48, 3.2, 62, 160, 68, 240);
+  c.rect(ox + 30, oy + 27, 4, 5, 56, 205, 248, 255);
+  c.rect(ox + 31, oy + 28, 2, 3, 185, 248, 255, 255);
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawTreeStump64(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 38, 58, 11.5, 9.5, () => 0, BARK_OAK, { roots: true, seed: 41 });
+  c.ellipseBlend(ox + 32, oy + 38, 9.5, 4.0, 236, 184, 116, 255);
+  c.ellipseBlend(ox + 32, oy + 38, 6.5, 2.6, 196, 142, 78, 255);
+  c.ellipseBlend(ox + 32, oy + 38, 3.2, 1.2, 148, 98, 52, 255);
+  c.circleBlend(ox + 23, oy + 52, 3.4, 58, 186, 78, 245);
+  c.ellipseBlend(ox + 41, oy + 48, 3.8, 1.6, 252, 198, 68, 255);
+  c.rect(ox + 25, oy + 54, 2, 3, 248, 238, 222, 255);
+  c.ellipseBlend(ox + 26, oy + 53, 3.2, 1.8, 238, 52, 78, 255);
+  c.set(ox + 25, oy + 52, 255, 245, 245, 255);
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawJuniper64(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 42, 58, 3.5, 2.5, () => 0, BARK_PINE, { roots: true, seed: 29 });
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 20, r: 10 }, { cx: 24, cy: 31, r: 11 }, { cx: 40, cy: 32, r: 11 },
+    { cx: 32, cy: 35, r: 13 }, { cx: 21, cy: 42, r: 9 }, { cx: 43, cy: 42, r: 9 }
+  ], { deep: [18, 78, 76], mid: [28, 134, 112], light: [56, 192, 148], bright: [112, 236, 178] }, 66);
+  for (const [bx, by] of [[27, 25], [36, 30], [23, 38], [41, 38], [32, 41]]) {
+    c.rect(ox + bx, oy + by, 2, 2, 72, 212, 255, 255);
+  }
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawFallenLog64(c, ox, oy) {
+  for (let x = 9; x <= 54; x++) {
+    const cy = 49 + Math.sin(x * 0.08) * 1.5;
+    for (let dy = -7; dy <= 7; dy++) {
+      const y = Math.round(cy + dy);
+      let col = BARK_OAK.mid;
+      if (dy < -2) col = BARK_OAK.light;
+      if (dy > 2) col = BARK_OAK.dark;
+      if (hash2(x, y, 51) > 0.72) col = BARK_OAK.dark;
+      c.set(ox + x, oy + y, col[0], col[1], col[2], 255);
+    }
+  }
+  c.ellipseBlend(ox + 53, oy + 50, 4.5, 6.8, 232, 182, 114, 255);
+  c.ellipseBlend(ox + 53, oy + 50, 2.4, 3.8, 178, 128, 72, 255);
+  c.ellipseBlend(ox + 26, oy + 42, 11, 3.2, 56, 188, 78, 245);
+  c.ellipseBlend(ox + 28, oy + 41, 7, 2.0, 138, 242, 108, 240);
+  c.ellipseBlend(ox + 18, oy + 41, 3.0, 1.8, 248, 62, 92, 255);
+  c.ellipseBlend(ox + 38, oy + 43, 2.6, 1.6, 252, 206, 62, 255);
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawYoungOak64(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 33, 58, 5.0, 3.0, t => Math.sin(t * 2.5) * 1.5, BARK_OAK, { roots: true, seed: 19 });
+  drawBranch(c, ox, oy, 32, 36, 24, 27, 2.2, 1.2, BARK_OAK);
+  drawBranch(c, ox, oy, 32, 35, 41, 26, 2.2, 1.2, BARK_OAK);
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 19, r: 12 }, { cx: 21, cy: 26, r: 9.5 }, { cx: 43, cy: 25, r: 10 },
+    { cx: 32, cy: 29, r: 11.5 }, { cx: 26, cy: 16, r: 8 }
+  ], { deep: [22, 86, 42], mid: [44, 158, 66], light: [94, 222, 92], bright: [168, 252, 132] }, 31);
+  for (const [bx, by] of [[25, 22], [38, 20], [32, 29]]) {
+    c.rect(ox + bx, oy + by, 2, 2, 248, 72, 118, 255);
+  }
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawGiantOak128(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 54, 116, 8.5, 5.2, t => Math.sin(t * 3.0) * 2.0, BARK_OAK, { roots: true, seed: 7 });
+  drawBranch(c, ox, oy, 32, 62, 16, 42, 4.2, 2.0, BARK_OAK);
+  drawBranch(c, ox, oy, 33, 60, 48, 40, 4.0, 1.8, BARK_OAK);
+  drawBranch(c, ox, oy, 32, 56, 31, 32, 3.5, 1.6, BARK_OAK);
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 22, r: 16 }, { cx: 18, cy: 33, r: 13 }, { cx: 46, cy: 31, r: 13.5 },
+    { cx: 25, cy: 42, r: 14 }, { cx: 39, cy: 43, r: 14 }, { cx: 14, cy: 46, r: 10 },
+    { cx: 50, cy: 44, r: 10.5 }, { cx: 32, cy: 14, r: 11 }, { cx: 32, cy: 49, r: 12 }
+  ], { deep: [20, 82, 38], mid: [42, 154, 62], light: [92, 218, 88], bright: [172, 252, 128] }, 101);
+  for (const [bx, by, g] of [[24, 24, 0], [38, 19, 1], [16, 40, 0], [45, 36, 1], [31, 43, 0], [41, 49, 1]]) {
+    const col = g ? [255, 206, 52] : [245, 52, 78];
+    c.rect(ox + bx, oy + by, 2, 2, col[0], col[1], col[2], 255);
+    c.set(ox + bx + 1, oy + by, 255, 240, 210, 255);
+  }
+  outlineRect(c, ox, oy, 64, 128);
+}
+
+function drawRedwoodPine128(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 42, 116, 7.2, 3.2, t => Math.cos(t * 2.2) * 1.2, BARK_PINE, { roots: true, seed: 23 });
+  const tiers = [
+    { topY: 74, botY: 98, hw: 24 },
+    { topY: 58, botY: 81, hw: 21 },
+    { topY: 44, botY: 66, hw: 18 },
+    { topY: 31, botY: 51, hw: 15 },
+    { topY: 19, botY: 37, hw: 12 },
+    { topY: 7,  botY: 24, hw: 8.5 }
+  ];
+  for (let ti = 0; ti < tiers.length; ti++) {
+    const tr = tiers[ti];
+    const h = tr.botY - tr.topY;
+    for (let y = tr.topY; y <= tr.botY; y++) {
+      const t = (y - tr.topY) / h;
+      const w = Math.max(1.5, t * tr.hw);
+      for (let x = Math.round(32 - w); x <= Math.round(32 + w); x++) {
+        const boughWave = Math.sin((x - 32) * 0.75 + ti) * 2.0;
+        if (y > tr.botY - 3 && (y - (tr.botY - 2)) > boughWave + 1.2) continue;
+        const nx = (x - 32) / Math.max(1, w);
+        const n = hash2(Math.floor(x / 2), Math.floor(y / 2), 140 + ti);
+        let col = [24, 122, 92];
+        if (nx > 0.12 || (t < 0.45 && n > 0.38)) col = [42, 174, 116];
+        if (nx > 0.48 && t < 0.65) col = [92, 226, 146];
+        if (nx < -0.45 || y >= tr.botY - 2) col = [16, 74, 68];
+        c.set(ox + x, oy + y, col[0], col[1], col[2], 255);
+      }
+    }
+  }
+  outlineRect(c, ox, oy, 64, 128);
+}
+
+function drawWeepingWillow128(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 48, 116, 8.0, 4.5, t => Math.sin(t * 3.8) * 3.5, BARK_OAK, { roots: true, seed: 37 });
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 20, r: 15 }, { cx: 19, cy: 29, r: 13 }, { cx: 45, cy: 28, r: 13 },
+    { cx: 32, cy: 32, r: 14 }
+  ], { deep: [22, 108, 76], mid: [44, 182, 112], light: [98, 232, 142], bright: [174, 252, 168] }, 161);
+  for (let vx = 11; vx <= 53; vx += 3) {
+    const distC = Math.abs(vx - 32);
+    const startY = 28 + Math.round(distC * 0.25);
+    const len = Math.round(44 - distC * 0.65 + hash2(vx, 0, 99) * 16);
+    const swayX = Math.sin(vx * 0.4) * 1.5;
+    for (let dy = 0; dy < len; dy++) {
+      const y = startY + dy;
+      if (y > 106) break;
+      const x = Math.round(vx + Math.sin(dy * 0.14) * swayX);
+      const isLit = vx > 32 || (dy < len * 0.4);
+      const col = isLit ? [108, 236, 148] : [38, 158, 98];
+      c.set(ox + x, oy + y, col[0], col[1], col[2], 245);
+      if (dy % 3 === 0) c.set(ox + x + 1, oy + y, 182, 255, 168, 225);
+    }
+  }
+  outlineRect(c, ox, oy, 64, 128);
+}
+
+function drawSilverBirch128(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 38, 116, 5.0, 2.4, t => Math.sin(t * 2.5) * 3.0, BARK_BIRCH, { isBirch: true, roots: true, seed: 53 });
+  drawBranch(c, ox, oy, 33, 52, 21, 35, 2.0, 1.0, BARK_BIRCH);
+  drawBranch(c, ox, oy, 32, 46, 44, 30, 2.0, 1.0, BARK_BIRCH);
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 17, r: 12 }, { cx: 21, cy: 27, r: 10 }, { cx: 43, cy: 24, r: 11 },
+    { cx: 34, cy: 31, r: 11 }, { cx: 23, cy: 40, r: 8.5 }, { cx: 44, cy: 38, r: 9 }
+  ], { deep: [152, 108, 22], mid: [222, 174, 32], light: [248, 214, 58], bright: [255, 244, 128] }, 181);
+  outlineRect(c, ox, oy, 64, 128);
+}
+
+function drawAutumnMaple128(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 50, 116, 7.2, 4.2, t => -Math.sin(t * 2.8) * 2.2, BARK_OAK, { roots: true, seed: 67 });
+  drawBranch(c, ox, oy, 32, 58, 19, 41, 3.2, 1.5, BARK_OAK);
+  drawBranch(c, ox, oy, 32, 55, 45, 39, 3.2, 1.5, BARK_OAK);
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 20, r: 15 }, { cx: 18, cy: 31, r: 12.5 }, { cx: 46, cy: 29, r: 13 },
+    { cx: 26, cy: 41, r: 13 }, { cx: 41, cy: 42, r: 12.5 }, { cx: 32, cy: 12, r: 10 }
+  ], { deep: [158, 32, 38], mid: [228, 68, 42], light: [252, 134, 46], bright: [255, 212, 74] }, 197);
+  outlineRect(c, ox, oy, 64, 128);
+}
+
+function drawTallPalm128(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 26, 116, 5.2, 2.6, t => Math.sin(t * 2.6) * 5.0 - 2.0, { dark: [122, 72, 36], mid: [174, 114, 58], light: [222, 158, 84] }, { hasRings: true, roots: true, seed: 73 });
+  const crownX = 30, crownY = 26;
+  const fronds = [
+    { dx: -1.0, dy: -0.15, len: 23 }, { dx: 1.0, dy: -0.15, len: 23 },
+    { dx: -0.85, dy: 0.35, len: 20 }, { dx: 0.85, dy: 0.35, len: 20 },
+    { dx: -0.55, dy: -0.65, len: 18 }, { dx: 0.55, dy: -0.65, len: 18 },
+    { dx: 0.0, dy: -0.85, len: 14 }
+  ];
+  for (const fr of fronds) {
+    for (let i = 0; i <= fr.len; i++) {
+      const fx = Math.round(crownX + fr.dx * i);
+      const fy = Math.round(crownY + fr.dy * i + (i * i) * 0.036);
+      c.rect(ox + fx, oy + fy, 2, 2, 42, 182, 68, 255);
+      c.rect(ox + fx, oy + fy - 2, 2, 2, 132, 242, 86, 255);
+      if (i > 4 && i < fr.len - 2) {
+        c.rect(ox + fx, oy + fy + 2, 2, 2, 22, 118, 48, 255);
+      }
+    }
+  }
+  c.circle(ox + crownX - 2, oy + crownY + 3, 2.5, 112, 62, 30, 255);
+  c.circle(ox + crownX + 3, oy + crownY + 3, 2.5, 146, 82, 38, 255);
+  outlineRect(c, ox, oy, 64, 128);
+}
+
+function drawSakura128(c, ox, oy) {
+  drawBarkTrunk(c, ox, oy, 50, 116, 7.2, 3.8, t => Math.sin(t * 3.4) * 3.2, BARK_SAKURA, { roots: true, seed: 89 });
+  drawBranch(c, ox, oy, 32, 56, 17, 38, 3.4, 1.4, BARK_SAKURA);
+  drawBranch(c, ox, oy, 33, 52, 47, 35, 3.2, 1.4, BARK_SAKURA);
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 19, r: 15 }, { cx: 17, cy: 31, r: 12.5 }, { cx: 47, cy: 29, r: 13 },
+    { cx: 25, cy: 40, r: 12.5 }, { cx: 40, cy: 41, r: 12.5 }, { cx: 32, cy: 11, r: 10.5 }
+  ], { deep: [168, 48, 108], mid: [232, 92, 156], light: [255, 156, 202], bright: [255, 222, 238] }, 147);
+  for (const [px, py] of [[15, 58], [46, 54], [24, 65], [40, 68], [20, 79]]) {
+    c.rect(ox + px, oy + py, 2, 1, 255, 172, 214, 240);
+  }
+  outlineRect(c, ox, oy, 64, 128);
+}
+
+function drawStoneMonolith128(c, ox, oy) {
+  for (let y = 12; y <= 116; y++) {
+    const t = (y - 12) / 104;
+    const hw = 5.5 + t * 14.5 + Math.sin(y * 0.25) * 2.2;
+    const cx = 32 + Math.sin(t * 2.5) * 2.5 - t * 1.5;
+    for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) {
+      const nx = (x - cx) / Math.max(1, hw);
+      const strata = Math.sin(y * 0.35 + x * 0.12);
+      let col = GRANITE_PAL.mid;
+      if (nx > 0.25 || strata > 0.65) col = GRANITE_PAL.light;
+      if (nx > 0.65 && y < 75) col = GRANITE_PAL.bright;
+      if (nx < -0.35 || strata < -0.65) col = GRANITE_PAL.dark;
+      if (nx < -0.75) col = GRANITE_PAL.deep;
+      c.set(ox + x, oy + y, col[0], col[1], col[2], 255);
+    }
+  }
+  for (const [rx, ry, rh] of [[31, 40, 12], [28, 66, 9], [36, 78, 8]]) {
+    c.rect(ox + rx, oy + ry, 3, rh, 42, 212, 255, 255);
+    c.rect(ox + rx + 1, oy + ry + 1, 1, Math.max(2, rh - 2), 198, 252, 255, 255);
+  }
+  for (const [mx, my, mr] of [[24, 96, 4.5], [38, 104, 4.0], [28, 54, 3.2], [35, 36, 2.5]]) {
+    c.circleBlend(ox + mx, oy + my, mr, 54, 186, 76, 240);
+    c.circleBlend(ox + mx + 0.8, oy + my - 0.8, mr * 0.55, 134, 242, 108, 240);
+  }
+  outlineRect(c, ox, oy, 64, 128);
+}
+
+function drawFloweringShrub64(c, ox, oy) {
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 39, r: 15 }, { cx: 20, cy: 45, r: 11.5 }, { cx: 44, cy: 45, r: 11.5 },
+    { cx: 32, cy: 46, r: 13 }
+  ], { deep: [22, 86, 44], mid: [44, 162, 68], light: [96, 224, 96], bright: [168, 252, 132] }, 211);
+  for (const [bx, by, col] of [[23, 35, [255, 218, 52]], [38, 33, [255, 92, 168]], [30, 42, [82, 208, 255]], [43, 44, [255, 218, 52]], [19, 44, [255, 92, 168]], [34, 49, [255, 245, 250]]]) {
+    c.rect(ox + bx, oy + by, 3, 2, col[0], col[1], col[2], 255);
+  }
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawFernCluster64(c, ox, oy) {
+  const fronds = [
+    { ang: -1.1, len: 24 }, { ang: -0.65, len: 27 }, { ang: -0.2, len: 29 },
+    { ang: 0.25, len: 28 }, { ang: 0.7, len: 26 }, { ang: 1.15, len: 23 }
+  ];
+  for (const fr of fronds) {
+    for (let i = 2; i <= fr.len; i++) {
+      const t = i / fr.len;
+      const fx = 32 + Math.sin(fr.ang) * i * 0.95;
+      const fy = 57 - Math.cos(fr.ang * 0.7) * i * 0.85 + t * t * 9.0;
+      const leafW = Math.max(1, Math.round((1.0 - t * 0.75) * 3.5));
+      const col = (fr.ang > 0 || t > 0.45) ? [122, 238, 92] : [44, 168, 72];
+      c.rect(ox + Math.round(fx - leafW * 0.5), oy + Math.round(fy), leafW, 2, col[0], col[1], col[2], 255);
+    }
+  }
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawMeadowReeds64(c, ox, oy) {
+  const blades = [20, 24, 28, 32, 36, 40, 44];
+  for (let idx = 0; idx < blades.length; idx++) {
+    const bx = blades[idx];
+    const h = 28 + (idx % 3) * 7;
+    const lean = (bx - 32) * 0.35 + ((idx % 2 === 0) ? 2 : -2);
+    for (let i = 0; i <= h; i++) {
+      const t = i / h;
+      const x = Math.round(bx + lean * t * t);
+      const y = 58 - i;
+      const col = (t > 0.72) ? [255, 214, 78] : ((idx % 2 === 0) ? [102, 218, 88] : [52, 174, 68]);
+      c.rect(ox + x, oy + y, (t < 0.5 ? 2 : 1), 1, col[0], col[1], col[2], 255);
+    }
+  }
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawBerryBramble64(c, ox, oy) {
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 32, cy: 42, r: 14 }, { cx: 21, cy: 47, r: 10 }, { cx: 44, cy: 46, r: 10.5 }
+  ], { deep: [20, 72, 48], mid: [36, 134, 72], light: [76, 192, 98], bright: [132, 232, 128] }, 223);
+  for (const [bx, by, col] of [[25, 40, [248, 42, 86]], [36, 39, [186, 68, 255]], [29, 48, [68, 188, 255]], [42, 46, [186, 68, 255]], [20, 47, [248, 42, 86]]]) {
+    c.rect(ox + bx, oy + by, 2, 2, col[0], col[1], col[2], 255);
+  }
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawCloverPatch64(c, ox, oy) {
+  paintFoliageClusters(c, ox, oy, [
+    { cx: 26, cy: 50, r: 7 }, { cx: 37, cy: 51, r: 7.5 }, { cx: 31, cy: 46, r: 6.5 }
+  ], { deep: [28, 102, 44], mid: [54, 176, 68], light: [108, 228, 96], bright: [172, 252, 132] }, 239);
+  c.rect(ox + 26, oy + 45, 2, 2, 255, 112, 182, 255);
+  c.rect(ox + 37, oy + 48, 2, 2, 255, 220, 62, 255);
+  c.rect(ox + 31, oy + 52, 2, 2, 92, 204, 255, 255);
+  c.ellipseBlend(ox + 44, oy + 54, 4, 2.5, 162, 178, 206, 255);
+  c.ellipseBlend(ox + 19, oy + 55, 3, 2, 138, 152, 182, 255);
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawFlowerTile(c, ox, oy) {
+  drawGrassTile(c, ox, oy);
+  const flowers = [
+    { x: 7, y: 8, petals: [230, 38, 68], center: [40, 25, 30], white: true },
+    { x: 24, y: 23, petals: [230, 38, 68], center: [40, 25, 30], white: true },
+    { x: 22, y: 7, petals: [248, 205, 45], center: [165, 95, 15], white: false },
+    { x: 8, y: 22, petals: [248, 205, 45], center: [165, 95, 15], white: false },
+    { x: 15, y: 14, petals: [52, 170, 245], center: [240, 250, 255], white: false },
+    { x: 26, y: 15, petals: [52, 170, 245], center: [240, 250, 255], white: false },
+    { x: 13, y: 27, petals: [175, 95, 245], center: [250, 225, 255], white: false }
+  ];
+
+  for (const f of flowers) {
+    c.set(ox + f.x, oy + f.y + 2, 35, 110, 42, 255);
+    c.set(ox + f.x - 1, oy + f.y + 2, 65, 175, 70, 255);
+    c.set(ox + f.x, oy + f.y + 1, 45, 135, 52, 255);
+
+    c.set(ox + f.x - 1, oy + f.y, f.petals[0], f.petals[1], f.petals[2], 255);
+    c.set(ox + f.x + 1, oy + f.y, f.petals[0], f.petals[1], f.petals[2], 255);
+    c.set(ox + f.x, oy + f.y - 1, f.petals[0], f.petals[1], f.petals[2], 255);
+    c.set(ox + f.x, oy + f.y + 1, f.petals[0], f.petals[1], f.petals[2], 255);
+
+    c.set(ox + f.x, oy + f.y, f.center[0], f.center[1], f.center[2], 255);
+    if (f.white) {
+      c.set(ox + f.x + 1, oy + f.y - 1, 255, 235, 240, 255);
+    }
+  }
+}
+
+function drawPathTile(c, ox, oy) {
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const n = hash2(x, y, 99);
+      const r = Math.round(92 + n * 24);
+      const g = Math.round(68 + n * 20);
+      const b = Math.round(44 + n * 16);
+      c.set(ox + x, oy + y, r, g, b, 255);
+    }
+  }
+
+  const stones = [
+    { x: 2, y: 2, w: 8, h: 6 },
+    { x: 12, y: 1, w: 9, h: 7 },
+    { x: 23, y: 2, w: 7, h: 6 },
+    { x: 4, y: 10, w: 7, h: 7 },
+    { x: 13, y: 10, w: 8, h: 7 },
+    { x: 23, y: 10, w: 8, h: 7 },
+    { x: 1, y: 19, w: 8, h: 6 },
+    { x: 11, y: 19, w: 10, h: 6 },
+    { x: 23, y: 19, w: 7, h: 6 },
+    { x: 4, y: 26, w: 9, h: 5 },
+    { x: 15, y: 26, w: 8, h: 5 },
+    { x: 25, y: 26, w: 6, h: 5 }
+  ];
+
+  for (const st of stones) {
+    c.rectBlend(ox + st.x, oy + st.y + 1, st.w, st.h, 45, 34, 22, 220);
+    for (let py = 0; py < st.h; py++) {
+      for (let px = 0; px < st.w; px++) {
+        if ((px === 0 || px === st.w - 1) && (py === 0 || py === st.h - 1)) continue;
+
+        let r = 135, g = 138, b = 145;
+        if (py === 0 || px === 0) {
+          r = 185; g = 188; b = 196;
+          if (py === 0 && px <= 2) { r = 215; g = 218; b = 225; }
+        } else if (py === st.h - 1 || px === st.w - 1) {
+          r = 85; g = 88; b = 95;
+        }
+
+        const n = hash2(px, py, st.x + st.y);
+        r += Math.round((n - 0.5) * 16);
+        g += Math.round((n - 0.5) * 16);
+        b += Math.round((n - 0.5) * 16);
+
+        c.set(ox + st.x + px, oy + st.y + py, r, g, b, 255);
+      }
+    }
+  }
+
+  const mossGaps = [[10, 8], [21, 9], [9, 18], [21, 18], [13, 25]];
+  for (const [mx, my] of mossGaps) {
+    c.set(ox + mx, oy + my, 65, 160, 68, 255);
+    c.set(ox + mx + 1, oy + my - 1, 115, 215, 95, 220);
+  }
+}
+
+function drawWoodenBoat64(c, ox, oy) {
+  for (let y = 24; y <= 46; y++) {
+    const t = (y - 24) / 28.0;
+    const halfW = (t < 0.45) ? (22 + t * 14) : (28 - (t - 0.45) * 24);
+    const x0 = Math.round(32 - halfW);
+    const x1 = Math.round(32 + halfW);
+    for (let x = x0; x <= x1; x++) {
+      if (y >= 26 && y <= 42 && x > x0 + 3 && x < x1 - 3) {
+        if (y >= 31 && y <= 35 && x > 20 && x < 44) {
+          c.set(ox + x, oy + y, y === 31 ? 228 : 194, y === 31 ? 162 : 124, y === 31 ? 94 : 62, 255);
+        } else {
+          c.set(ox + x, oy + y, 86, 48, 22, 255);
+        }
+      } else {
+        c.set(ox + x, oy + y, 188, 120, 62, 255);
+      }
+    }
+  }
+  c.rect(ox + 6, oy + 21, 5, 5, 214, 144, 78, 255);
+  c.rect(ox + 53, oy + 21, 5, 5, 214, 144, 78, 255);
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function drawWoodenBoatFront64(c, ox, oy) {
+  for (let y = 32; y <= 49; y++) {
+    const t = (y - 24) / 28.0;
+    const halfW = (t < 0.45) ? (22 + t * 14) : (28 - (t - 0.45) * 24);
+    const x0 = Math.round(32 - halfW);
+    const x1 = Math.round(32 + halfW);
+    for (let x = x0; x <= x1; x++) {
+      const plank = ((y - 24) % 5 === 0) ? -22 : 0;
+      const rimHi = (y <= 34) ? 34 : (y >= 46 ? -24 : 0);
+      const sideShade = Math.abs(x - 32) > halfW * 0.7 ? -16 : 8;
+      const r = Math.max(40, Math.min(245, 178 + plank + rimHi + sideShade));
+      const g = Math.max(25, Math.min(200, 110 + plank + rimHi + sideShade));
+      const b = Math.max(15, Math.min(130, 52 + Math.round((plank + rimHi) * 0.6)));
+      c.set(ox + x, oy + y, r, g, b, 255);
+    }
+  }
+  outlineRect(c, ox, oy, 64, 64);
+  for (let x = 15; x <= 49; x++) {
+    if ((x % 6) < 4) c.set(ox + x, oy + 50, 224, 248, 255, 225);
+    if ((x % 8) < 4) c.set(ox + x, oy + 51, 175, 234, 255, 180);
+  }
+}
+
+function drawRowingOar64(c, ox, oy) {
+  c.rect(ox + 30, oy + 14, 4, 4, 152, 92, 48, 255);
+  c.set(ox + 31, oy + 14, 198, 134, 78, 255);
+  c.set(ox + 32, oy + 14, 198, 134, 78, 255);
+  for (let y = 18; y <= 38; y++) {
+    c.set(ox + 31, oy + y, 240, 196, 132, 255);
+    c.set(ox + 32, oy + y, 214, 156, 88, 255);
+    c.set(ox + 33, oy + y, 174, 114, 58, 255);
+  }
+  c.rect(ox + 30, oy + 30, 5, 4, 136, 86, 46, 255);
+  c.rect(ox + 31, oy + 31, 3, 2, 232, 188, 122, 255);
+  for (let y = 39; y <= 53; y++) {
+    const hw = (y < 42) ? 2 : (y < 51 ? 3 : 2);
+    for (let dx = -hw; dx <= hw; dx++) {
+      const shade = (y >= 49) ? -28 : (dx < 0 ? 18 : (dx > 1 ? -20 : 0));
+      const r = Math.max(85, Math.min(246, 212 + shade));
+      const g = Math.max(55, Math.min(205, 148 + shade));
+      const b = Math.max(30, Math.min(135, 82 + Math.round(shade * 0.7)));
+      c.set(ox + 32 + dx, oy + y, r, g, b, 255);
+    }
+  }
+  outlineRect(c, ox, oy, 64, 64);
+}
+
+function genAtlas() {
+  const canvas = new Canvas2D(512, 512);
+  const ground32 = [
+    [0, drawWaterTile],
+    [1, drawSandTile],
+    [2, drawGrassTile],
+    [3, drawDarkGrassTile],
+    [6, drawFlowerTile],
+    [7, drawPathTile]
+  ];
+  for (const [slot, fn] of ground32) {
+    drawScaled2x(canvas, slot * 64, 0, fn);
+  }
+  drawSmallBoulder64(canvas, 4 * 64, 0);
+  drawYoungOak64(canvas, 5 * 64, 0);
+
+  const tallDrawers = [
+    drawGiantOak128,
+    drawRedwoodPine128,
+    drawWeepingWillow128,
+    drawSilverBirch128,
+    drawAutumnMaple128,
+    drawTallPalm128,
+    drawSakura128,
+    drawStoneMonolith128
+  ];
+  for (let i = 0; i < tallDrawers.length; i++) {
+    tallDrawers[i](canvas, i * 64, 64);
+  }
+
+  const propDrawers = [
+    drawRockCluster64,
+    drawMossyOutcrop64,
+    drawSandstoneRock64,
+    drawSplitBoulders64,
+    drawStoneCairn64,
+    drawTreeStump64,
+    drawJuniper64,
+    drawFallenLog64
+  ];
+  for (let i = 0; i < propDrawers.length; i++) {
+    propDrawers[i](canvas, i * 64, 3 * 64);
+  }
+
+  const bushDrawers = [
+    drawFloweringShrub64,
+    drawFernCluster64,
+    drawMeadowReeds64,
+    drawBerryBramble64,
+    drawCloverPatch64
+  ];
+  for (let i = 0; i < bushDrawers.length; i++) {
+    bushDrawers[i](canvas, i * 64, 4 * 64);
+  }
+  drawWoodenBoat64(canvas, 5 * 64, 4 * 64);
+  drawWoodenBoatFront64(canvas, 6 * 64, 4 * 64);
+  drawRowingOar64(canvas, 7 * 64, 4 * 64);
+  return canvas.data;
+}
+
+function drawPlayerSprite(c, ox, oy, dir, frame) {
+  const SKIN_SHADOW = [205, 145, 115];
+  const SKIN_MID    = [242, 186, 150];
+  const SKIN_LIGHT  = [255, 214, 185];
+  const HAIR_SHADOW = [130, 75, 28];
+  const HAIR_MID    = [198, 128, 42];
+  const HAIR_LIGHT  = [245, 190, 75];
+  const HAIR_SHINE  = [255, 228, 140];
+  const SCARF_RED   = [225, 35, 65];
+  const SCARF_LIGHT = [255, 95, 115];
+  const COAT_DARK   = [16, 68, 76];
+  const COAT_MID    = [26, 122, 135];
+  const COAT_LIGHT  = [48, 178, 192];
+  const GOLD        = [248, 205, 52];
+  const BELT_BROWN  = [85, 52, 26];
+  const PANTS_DARK  = [35, 45, 62];
+  const PANTS_MID   = [55, 68, 92];
+  const BOOT_DARK   = [45, 30, 18];
+  const BOOT_MID    = [88, 58, 34];
+  const BOOT_LIGHT  = [135, 92, 54];
+  const EYE_DARK    = [22, 28, 45];
+
+  const bobY = (frame === 0 || frame === 2) ? 1 : 0;
+  const breathY = (frame === 3) ? -1 : 0;
+  const py = oy + bobY + breathY;
+
+  c.ellipseBlend(ox + 16, oy + 28, 8, 3, 0, 0, 0, 95);
+
+  if (dir === 0) {
+    let lBootY = 24, rBootY = 24;
+    let lBootX = 12, rBootX = 18;
+    if (frame === 0) { lBootY = 25; rBootY = 23; }
+    else if (frame === 2) { lBootY = 23; rBootY = 25; }
+
+    c.rect(ox + 13, py + 21, 3, 3, PANTS_MID[0], PANTS_MID[1], PANTS_MID[2]);
+    c.rect(ox + 17, py + 21, 3, 3, PANTS_MID[0], PANTS_MID[1], PANTS_MID[2]);
+    c.set(ox + 16, py + 21, PANTS_DARK[0], PANTS_DARK[1], PANTS_DARK[2]);
+
+    for (const [bx, by] of [[lBootX, lBootY], [rBootX, rBootY]]) {
+      c.rect(ox + bx, oy + by, 3, 4, BOOT_MID[0], BOOT_MID[1], BOOT_MID[2]);
+      c.set(ox + bx, oy + by, BOOT_LIGHT[0], BOOT_LIGHT[1], BOOT_LIGHT[2]);
+      c.rect(ox + bx, oy + by + 3, 3, 1, BOOT_DARK[0], BOOT_DARK[1], BOOT_DARK[2]);
+    }
+
+    c.rect(ox + 11, py + 14, 11, 7, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+    c.rect(ox + 13, py + 14, 7, 7, COAT_LIGHT[0], COAT_LIGHT[1], COAT_LIGHT[2]);
+    c.rect(ox + 11, py + 15, 1, 6, COAT_DARK[0], COAT_DARK[1], COAT_DARK[2]);
+    c.rect(ox + 21, py + 15, 1, 6, COAT_DARK[0], COAT_DARK[1], COAT_DARK[2]);
+
+    c.rect(ox + 12, py + 20, 9, 2, BELT_BROWN[0], BELT_BROWN[1], BELT_BROWN[2]);
+    c.set(ox + 16, py + 20, GOLD[0], GOLD[1], GOLD[2]);
+    c.set(ox + 16, py + 21, GOLD[0], GOLD[1], GOLD[2]);
+
+    let lArmY = py + 15, rArmY = py + 15;
+    if (frame === 0) { lArmY += 1; rArmY -= 1; }
+    else if (frame === 2) { lArmY -= 1; rArmY += 1; }
+    c.rect(ox + 9, lArmY, 2, 5, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+    c.rect(ox + 9, lArmY + 5, 2, 2, SKIN_MID[0], SKIN_MID[1], SKIN_MID[2]);
+    c.rect(ox + 22, rArmY, 2, 5, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+    c.rect(ox + 22, rArmY + 5, 2, 2, SKIN_MID[0], SKIN_MID[1], SKIN_MID[2]);
+
+    c.rect(ox + 13, py + 13, 7, 2, SCARF_RED[0], SCARF_RED[1], SCARF_RED[2]);
+    c.set(ox + 14, py + 13, SCARF_LIGHT[0], SCARF_LIGHT[1], SCARF_LIGHT[2]);
+    c.set(ox + 17, py + 14, SCARF_LIGHT[0], SCARF_LIGHT[1], SCARF_LIGHT[2]);
+    c.rect(ox + 18, py + 15, 2, 3, SCARF_RED[0], SCARF_RED[1], SCARF_RED[2]);
+
+    c.rect(ox + 12, py + 7, 9, 7, SKIN_MID[0], SKIN_MID[1], SKIN_MID[2]);
+    c.rect(ox + 13, py + 7, 7, 6, SKIN_LIGHT[0], SKIN_LIGHT[1], SKIN_LIGHT[2]);
+
+    c.set(ox + 14, py + 10, EYE_DARK[0], EYE_DARK[1], EYE_DARK[2]);
+    c.set(ox + 14, py + 11, EYE_DARK[0], EYE_DARK[1], EYE_DARK[2]);
+    c.set(ox + 14, py + 9, 255, 255, 255);
+    c.set(ox + 18, py + 10, EYE_DARK[0], EYE_DARK[1], EYE_DARK[2]);
+    c.set(ox + 18, py + 11, EYE_DARK[0], EYE_DARK[1], EYE_DARK[2]);
+    c.set(ox + 18, py + 9, 255, 255, 255);
+
+    c.blend(ox + 13, py + 11, 245, 140, 130, 180);
+    c.blend(ox + 19, py + 11, 245, 140, 130, 180);
+    c.set(ox + 16, py + 12, 195, 105, 95);
+
+    c.rect(ox + 11, py + 4, 11, 4, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+    c.rect(ox + 12, py + 3, 9, 2, HAIR_LIGHT[0], HAIR_LIGHT[1], HAIR_LIGHT[2]);
+    c.rect(ox + 13, py + 4, 6, 1, HAIR_SHINE[0], HAIR_SHINE[1], HAIR_SHINE[2]);
+    c.rect(ox + 10, py + 6, 2, 5, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+    c.rect(ox + 21, py + 6, 2, 5, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+    c.set(ox + 13, py + 7, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+    c.set(ox + 14, py + 8, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+    c.set(ox + 17, py + 7, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+
+  } else if (dir === 1) {
+    let lBootY = 24, rBootY = 24;
+    if (frame === 0) { lBootY = 23; rBootY = 25; }
+    else if (frame === 2) { lBootY = 25; rBootY = 23; }
+
+    c.rect(ox + 12, oy + lBootY, 3, 4, BOOT_MID[0], BOOT_MID[1], BOOT_MID[2]);
+    c.rect(ox + 18, oy + rBootY, 3, 4, BOOT_MID[0], BOOT_MID[1], BOOT_MID[2]);
+    c.rect(ox + 12, oy + lBootY + 3, 3, 1, BOOT_DARK[0], BOOT_DARK[1], BOOT_DARK[2]);
+    c.rect(ox + 18, oy + rBootY + 3, 3, 1, BOOT_DARK[0], BOOT_DARK[1], BOOT_DARK[2]);
+
+    c.rect(ox + 12, py + 21, 9, 3, PANTS_DARK[0], PANTS_DARK[1], PANTS_DARK[2]);
+    c.rect(ox + 11, py + 14, 11, 7, COAT_DARK[0], COAT_DARK[1], COAT_DARK[2]);
+
+    c.rect(ox + 13, py + 14, 7, 7, BELT_BROWN[0] + 25, BELT_BROWN[1] + 20, BELT_BROWN[2] + 15);
+    c.rect(ox + 14, py + 15, 5, 5, BELT_BROWN[0], BELT_BROWN[1], BELT_BROWN[2]);
+    c.set(ox + 16, py + 17, GOLD[0], GOLD[1], GOLD[2]);
+
+    c.rect(ox + 12, py + 12, 9, 2, 45, 115, 60);
+    c.set(ox + 13, py + 12, BELT_BROWN[0], BELT_BROWN[1], BELT_BROWN[2]);
+    c.set(ox + 19, py + 12, BELT_BROWN[0], BELT_BROWN[1], BELT_BROWN[2]);
+
+    let lArmY = py + 15, rArmY = py + 15;
+    if (frame === 0) { lArmY -= 1; rArmY += 1; }
+    else if (frame === 2) { lArmY += 1; rArmY -= 1; }
+    c.rect(ox + 9, lArmY, 2, 6, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+    c.rect(ox + 22, rArmY, 2, 6, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+
+    c.rect(ox + 11, py + 4, 11, 8, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+    c.rect(ox + 12, py + 3, 9, 3, HAIR_LIGHT[0], HAIR_LIGHT[1], HAIR_LIGHT[2]);
+    c.rect(ox + 13, py + 4, 6, 1, HAIR_SHINE[0], HAIR_SHINE[1], HAIR_SHINE[2]);
+    c.rect(ox + 10, py + 6, 2, 6, HAIR_SHADOW[0], HAIR_SHADOW[1], HAIR_SHADOW[2]);
+    c.rect(ox + 21, py + 6, 2, 6, HAIR_SHADOW[0], HAIR_SHADOW[1], HAIR_SHADOW[2]);
+
+    c.set(ox + 18, py + 9, SCARF_RED[0], SCARF_RED[1], SCARF_RED[2]);
+    c.rect(ox + 19, py + 10, 2, 3, SCARF_RED[0], SCARF_RED[1], SCARF_RED[2]);
+
+  } else if (dir === 2) {
+    let fLegX = 17, bLegX = 13;
+    let fLegY = 24, bLegY = 24;
+    if (frame === 0) { fLegX = 18; bLegX = 12; fLegY = 25; bLegY = 23; }
+    else if (frame === 2) { fLegX = 16; bLegX = 14; fLegY = 23; bLegY = 25; }
+
+    c.rect(ox + bLegX, oy + bLegY, 3, 4, BOOT_DARK[0], BOOT_DARK[1], BOOT_DARK[2]);
+    c.rect(ox + fLegX, oy + fLegY, 3, 4, BOOT_MID[0], BOOT_MID[1], BOOT_MID[2]);
+    c.set(ox + fLegX + 1, oy + fLegY, BOOT_LIGHT[0], BOOT_LIGHT[1], BOOT_LIGHT[2]);
+
+    c.rect(ox + 13, py + 21, 6, 3, PANTS_MID[0], PANTS_MID[1], PANTS_MID[2]);
+    c.rect(ox + 12, py + 14, 8, 7, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+    c.rect(ox + 14, py + 14, 5, 7, COAT_LIGHT[0], COAT_LIGHT[1], COAT_LIGHT[2]);
+
+    c.rect(ox + 13, py + 20, 7, 2, BELT_BROWN[0], BELT_BROWN[1], BELT_BROWN[2]);
+    c.rect(ox + 14, py + 19, 3, 3, BELT_BROWN[0] + 30, BELT_BROWN[1] + 20, BELT_BROWN[2] + 15);
+
+    let armX = 14, armY = py + 15;
+    if (frame === 0) { armX = 16; armY = py + 16; }
+    else if (frame === 2) { armX = 12; armY = py + 14; }
+    c.rect(ox + armX, armY, 3, 5, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+    c.rect(ox + armX, armY + 5, 2, 2, SKIN_MID[0], SKIN_MID[1], SKIN_MID[2]);
+
+    c.rect(ox + 14, py + 13, 6, 2, SCARF_RED[0], SCARF_RED[1], SCARF_RED[2]);
+    c.rect(ox + 9, py + 14, 4, 2, SCARF_RED[0], SCARF_RED[1], SCARF_RED[2]);
+
+    c.rect(ox + 13, py + 7, 7, 6, SKIN_LIGHT[0], SKIN_LIGHT[1], SKIN_LIGHT[2]);
+    c.set(ox + 20, py + 10, SKIN_LIGHT[0], SKIN_LIGHT[1], SKIN_LIGHT[2]);
+
+    c.set(ox + 18, py + 9, 255, 255, 255);
+    c.set(ox + 18, py + 10, EYE_DARK[0], EYE_DARK[1], EYE_DARK[2]);
+
+    c.rect(ox + 10, py + 4, 9, 5, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+    c.rect(ox + 12, py + 3, 7, 2, HAIR_LIGHT[0], HAIR_LIGHT[1], HAIR_LIGHT[2]);
+    c.rect(ox + 9, py + 6, 4, 6, HAIR_SHADOW[0], HAIR_SHADOW[1], HAIR_SHADOW[2]);
+
+  } else if (dir === 3) {
+    let fLegX = 12, bLegX = 16;
+    let fLegY = 24, bLegY = 24;
+    if (frame === 0) { fLegX = 11; bLegX = 17; fLegY = 25; bLegY = 23; }
+    else if (frame === 2) { fLegX = 13; bLegX = 15; fLegY = 23; bLegY = 25; }
+
+    c.rect(ox + bLegX, oy + bLegY, 3, 4, BOOT_DARK[0], BOOT_DARK[1], BOOT_DARK[2]);
+    c.rect(ox + fLegX, oy + fLegY, 3, 4, BOOT_MID[0], BOOT_MID[1], BOOT_MID[2]);
+    c.set(ox + fLegX + 1, oy + fLegY, BOOT_LIGHT[0], BOOT_LIGHT[1], BOOT_LIGHT[2]);
+
+    c.rect(ox + 13, py + 21, 6, 3, PANTS_MID[0], PANTS_MID[1], PANTS_MID[2]);
+    c.rect(ox + 12, py + 14, 8, 7, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+    c.rect(ox + 13, py + 14, 5, 7, COAT_LIGHT[0], COAT_LIGHT[1], COAT_LIGHT[2]);
+
+    c.rect(ox + 12, py + 20, 7, 2, BELT_BROWN[0], BELT_BROWN[1], BELT_BROWN[2]);
+    c.rect(ox + 15, py + 19, 3, 3, BELT_BROWN[0] + 30, BELT_BROWN[1] + 20, BELT_BROWN[2] + 15);
+
+    let armX = 15, armY = py + 15;
+    if (frame === 0) { armX = 13; armY = py + 16; }
+    else if (frame === 2) { armX = 17; armY = py + 14; }
+    c.rect(ox + armX, armY, 3, 5, COAT_MID[0], COAT_MID[1], COAT_MID[2]);
+    c.rect(ox + armX + 1, armY + 5, 2, 2, SKIN_MID[0], SKIN_MID[1], SKIN_MID[2]);
+
+    c.rect(ox + 12, py + 13, 6, 2, SCARF_RED[0], SCARF_RED[1], SCARF_RED[2]);
+    c.rect(ox + 19, py + 14, 4, 2, SCARF_RED[0], SCARF_RED[1], SCARF_RED[2]);
+
+    c.rect(ox + 12, py + 7, 7, 6, SKIN_LIGHT[0], SKIN_LIGHT[1], SKIN_LIGHT[2]);
+    c.set(ox + 11, py + 10, SKIN_LIGHT[0], SKIN_LIGHT[1], SKIN_LIGHT[2]);
+
+    c.set(ox + 13, py + 9, 255, 255, 255);
+    c.set(ox + 13, py + 10, EYE_DARK[0], EYE_DARK[1], EYE_DARK[2]);
+
+    c.rect(ox + 13, py + 4, 9, 5, HAIR_MID[0], HAIR_MID[1], HAIR_MID[2]);
+    c.rect(ox + 13, py + 3, 7, 2, HAIR_LIGHT[0], HAIR_LIGHT[1], HAIR_LIGHT[2]);
+    c.rect(ox + 19, py + 6, 4, 6, HAIR_SHADOW[0], HAIR_SHADOW[1], HAIR_SHADOW[2]);
+  }
+}
+
+function genPlayerSpritesheet() {
+  const canvas = new Canvas2D(128, 128);
+  for (let dir = 0; dir < 4; dir++) {
+    for (let frame = 0; frame < 4; frame++) {
+      const ox = frame * 32;
+      const oy = dir * 32;
+      drawPlayerSprite(canvas, ox, oy, dir, frame);
+
+      const src = new Uint8Array(32 * 32 * 4);
+      for (let y = 0; y < 32; y++) {
+        for (let x = 0; x < 32; x++) {
+          const si = ((oy + y) * 128 + (ox + x)) * 4;
+          const di = (y * 32 + x) * 4;
+          src[di + 3] = canvas.data[si + 3];
+        }
+      }
+      const isSolid = (x, y) => {
+        if (x < 0 || y < 0 || x >= 32 || y >= 32) return false;
+        return src[(y * 32 + x) * 4 + 3] >= 200;
+      };
+      for (let y = 0; y < 32; y++) {
+        for (let x = 0; x < 32; x++) {
+          if (isSolid(x, y)) continue;
+          if (isSolid(x - 1, y) || isSolid(x + 1, y) || isSolid(x, y - 1) || isSolid(x, y + 1)) {
+            canvas.set(ox + x, oy + y, 28, 22, 32, 255);
+          }
+        }
+      }
+    }
+  }
+  return canvas.data;
+}
+
+function createTexture(w, h, format, type, data) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, format, type, data);
+  return tex;
+}
+
+const CHUNK_SIZE = 16;
+const CHUNK_GRID = 32;
+const NUM_CHUNKS = CHUNK_GRID * CHUNK_GRID;
+const BIOME_COAST = 0, BIOME_SAKURA = 1, BIOME_PINE = 2, BIOME_AUTUMN = 3,
+      BIOME_MARSH = 4, BIOME_ALPINE = 5, BIOME_MEADOW = 6;
+const BIOME_NAMES = ['COAST', 'SAKURA', 'PINE', 'AUTUMN', 'MARSH', 'ALPINE', 'MEADOW'];
+
+function hash2i(ix, iy, seed) {
+  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295.0;
+}
+
+function smoothNoise(x, y, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const sx = fx * fx * (3.0 - 2.0 * fx);
+  const sy = fy * fy * (3.0 - 2.0 * fy);
+  const v00 = hash2i(ix, iy, seed), v10 = hash2i(ix + 1, iy, seed);
+  const v01 = hash2i(ix, iy + 1, seed), v11 = hash2i(ix + 1, iy + 1, seed);
+  const a = v00 + (v10 - v00) * sx;
+  const b = v01 + (v11 - v01) * sx;
+  return a + (b - a) * sy;
+}
+
+function fbm2(x, y, seed) {
+  return smoothNoise(x, y, seed) * 0.65 + smoothNoise(x * 2.1, y * 2.1, seed + 17) * 0.35;
+}
+
+function classifyBiome(tx, ty, elev, tid) {
+  if (tid === 0 || tid === 1) return BIOME_COAST;
+  const distCoast = Math.hypot((tx - SPAWN_TX) * 0.86, ty - SPAWN_TY);
+  if (distCoast > 38.5 && distCoast <= 47.0 && elev <= 1) return BIOME_COAST;
+  if (elev >= 4) return BIOME_ALPINE;
+
+  const distSpawn = Math.hypot(tx - SPAWN_TX, ty - SPAWN_TY);
+  if (distSpawn < 11.0 && elev <= 1) return BIOME_MEADOW;
+
+  const temp = fbm2(tx / 26.0, ty / 26.0, 101);
+  const moist = fbm2(tx / 24.0, ty / 24.0, 211);
+  if (moist > 0.65 && elev <= 1 && temp > 0.42) return BIOME_MARSH;
+  if (temp > 0.54 && moist > 0.44) return BIOME_SAKURA;
+  if (temp < 0.45 && moist > 0.44) return BIOME_PINE;
+  if (elev === 3 && temp < 0.54) return BIOME_PINE;
+  if (temp < 0.47 && moist <= 0.44) return BIOME_AUTUMN;
+  return BIOME_MEADOW;
+}
+
+function pickBiomeObstacleVariant(biome, tid, tx, ty, h, elevLayer, grove, outcrop) {
+  const r0 = (h & 255) / 255.0;
+  const r1 = ((h >>> 8) & 255) / 255.0;
+  const r2 = ((h >>> 16) & 255) / 255.0;
+  const r3 = ((h >>> 24) & 255) / 255.0;
+  const flipX = (r3 > 0.5) ? -1.0 : 1.0;
+  const jx = (r1 - 0.5) * 8.0;
+  const jy = (r2 - 0.5) * 5.0;
+  const wVar = 0.88 + r2 * 0.24;
+  const hVar = 0.90 + r3 * 0.22;
+
+  if (tid === 3) {
+    let atlasIdx = 32;
+    if (biome === BIOME_COAST) atlasIdx = (r0 < 0.65) ? 34 : 36;
+    else if (biome === BIOME_MARSH) atlasIdx = (r0 < 0.72) ? 34 : (r0 < 0.90 ? 33 : 36);
+    else if (biome === BIOME_SAKURA) atlasIdx = (r0 < 0.58) ? 32 : (r0 < 0.86 ? 36 : 33);
+    else if (biome === BIOME_PINE) atlasIdx = (r0 < 0.58) ? 33 : (r0 < 0.86 ? 35 : 36);
+    else if (biome === BIOME_AUTUMN) atlasIdx = (r0 < 0.52) ? 35 : (r0 < 0.82 ? 33 : 32);
+    else if (biome === BIOME_ALPINE) atlasIdx = (r0 < 0.65) ? 33 : 35;
+    else atlasIdx = (r0 < 0.40) ? 36 : (r0 < 0.74 ? 32 : (r0 < 0.90 ? 33 : 35));
+    const scale = (atlasIdx === 34 ? 1.08 : 0.80) + r1 * 0.50;
+    return { atlasIdx, tall: 1.0, scale, wVar, hVar, flipX, jx, jy };
+  }
+
+  if (tid === 4) {
+    let atlasIdx = 24, tall = 1.0, scale = 0.92 + r1 * 0.72;
+    if (biome === BIOME_ALPINE) {
+      if (r0 < 0.34) { atlasIdx = 15; tall = 2.0; scale = 1.25 + r1 * 0.90; }
+      else if (r0 < 0.58) atlasIdx = 27;
+      else if (r0 < 0.80) atlasIdx = 28;
+      else atlasIdx = 24;
+    } else if (biome === BIOME_COAST) {
+      atlasIdx = (r0 < 0.62) ? 26 : (r0 < 0.86 ? 24 : 27);
+    } else if (biome === BIOME_MARSH) {
+      atlasIdx = (r0 < 0.58) ? 25 : (r0 < 0.82 ? 31 : 24);
+    } else if (biome === BIOME_PINE) {
+      if (r0 < 0.34) atlasIdx = 25;
+      else if (r0 < 0.60) atlasIdx = 29;
+      else if (r0 < 0.82) atlasIdx = 31;
+      else if (elevLayer >= 3 && r0 > 0.92) { atlasIdx = 15; tall = 2.0; scale = 1.15 + r1 * 0.75; }
+      else atlasIdx = 24;
+    } else if (biome === BIOME_AUTUMN) {
+      atlasIdx = (r0 < 0.32) ? 31 : (r0 < 0.60 ? 29 : (r0 < 0.82 ? 28 : 4));
+    } else if (biome === BIOME_SAKURA) {
+      atlasIdx = (r0 < 0.42) ? 25 : (r0 < 0.74 ? 28 : 4);
+    } else {
+      atlasIdx = (r0 < 0.28) ? 4 : (r0 < 0.58 ? 24 : (r0 < 0.82 ? 25 : 27));
+    }
+    return { atlasIdx, tall, scale, wVar, hVar, flipX, jx, jy };
+  }
+
+  let atlasIdx = 8, tall = 2.0, scale = 1.25 + r1 * 0.95;
+  const heartOfGrove = grove > 0.68;
+  if (biome === BIOME_COAST) {
+    if (r0 < 0.68) { atlasIdx = 13; scale = 1.30 + r1 * 0.85; }
+    else if (r0 < 0.88) { atlasIdx = 30; tall = 1.0; scale = 1.15 + r1 * 0.55; }
+    else { atlasIdx = 8; scale = 1.25 + r1 * 0.65; }
+  } else if (biome === BIOME_SAKURA) {
+    if (r0 < 0.64) { atlasIdx = 14; scale = (heartOfGrove ? 1.50 : 1.25) + r1 * 1.05; }
+    else if (r0 < 0.84) { atlasIdx = 11; scale = 1.25 + r1 * 0.85; }
+    else if (r0 < 0.94) { atlasIdx = 8; scale = 1.30 + r1 * 0.80; }
+    else { atlasIdx = 5; tall = 1.0; scale = 1.20 + r1 * 0.55; }
+  } else if (biome === BIOME_PINE) {
+    if (r0 < 0.62) { atlasIdx = 9; scale = (heartOfGrove ? 1.65 : 1.35) + r1 * 1.30; }
+    else if (r0 < 0.82) { atlasIdx = 8; scale = 1.45 + r1 * 1.15; }
+    else if (r0 < 0.92) { atlasIdx = 11; scale = 1.25 + r1 * 0.85; }
+    else { atlasIdx = 30; tall = 1.0; scale = 1.20 + r1 * 0.55; }
+  } else if (biome === BIOME_AUTUMN) {
+    if (r0 < 0.58) { atlasIdx = 12; scale = (heartOfGrove ? 1.45 : 1.25) + r1 * 1.00; }
+    else if (r0 < 0.82) { atlasIdx = 11; scale = 1.25 + r1 * 0.85; }
+    else if (r0 < 0.92) { atlasIdx = 8; scale = 1.30 + r1 * 0.80; }
+    else { atlasIdx = 5; tall = 1.0; scale = 1.20 + r1 * 0.55; }
+  } else if (biome === BIOME_MARSH) {
+    if (r0 < 0.66) { atlasIdx = 10; scale = 1.35 + r1 * 0.95; }
+    else if (r0 < 0.86) { atlasIdx = 8; scale = 1.25 + r1 * 0.75; }
+    else { atlasIdx = 11; scale = 1.20 + r1 * 0.70; }
+  } else if (biome === BIOME_ALPINE) {
+    if (r0 < 0.55) { atlasIdx = 9; scale = 1.35 + r1 * 1.15; }
+    else if (r0 < 0.82) { atlasIdx = 30; tall = 1.0; scale = 1.15 + r1 * 0.55; }
+    else { atlasIdx = 12; scale = 1.20 + r1 * 0.75; }
+  } else {
+    if (r0 < 0.36) { atlasIdx = 8; scale = (heartOfGrove ? 1.55 : 1.30) + r1 * 1.10; }
+    else if (r0 < 0.58) { atlasIdx = 5; tall = 1.0; scale = 1.20 + r1 * 0.55; }
+    else if (r0 < 0.76) { atlasIdx = 11; scale = 1.25 + r1 * 0.85; }
+    else if (r0 < 0.90) { atlasIdx = 14; scale = 1.25 + r1 * 0.85; }
+    else { atlasIdx = 12; scale = 1.25 + r1 * 0.80; }
+  }
+
+  if (tall > 1.5 && heartOfGrove && ((h >>> 4) % 8 === 0)) {
+    scale = Math.max(scale, 2.35 + r2 * 0.55);
+  }
+  return { atlasIdx, tall, scale, wVar, hVar, flipX, jx, jy };
+}
+
+const BIOME_U8 = new Uint8Array(512 * 512);
+const OBJ_META_U8 = new Uint8Array(512 * 512 * 4);
+const MAX_E4 = new Uint8Array(128 * 128);
+for (let ty = 0; ty < 512; ty++) {
+  const by = ty >>> 2;
+  const rOff = ty * 512;
+  const bRow = by * 128;
+  for (let tx = 0; tx < 512; tx++) {
+    const bi = bRow + (tx >>> 2);
+    const e = ELEVATION_U8[rOff + tx];
+    if (e > MAX_E4[bi]) MAX_E4[bi] = e;
+  }
+}
+
+const DIST_U16 = new Uint16Array(512 * 512);
+for (let i = 0; i < 262144; i++) DIST_U16[i] = TILEMAP_U8[i] > 0 ? 0 : 9999;
+for (let y = 0; y < 512; y++) {
+  const r = y * 512;
+  for (let x = 0; x < 512; x++) {
+    const i = r + x;
+    let d = DIST_U16[i];
+    if (d === 0) continue;
+    if (x > 0) d = Math.min(d, DIST_U16[i - 1] + 100);
+    if (y > 0) {
+      d = Math.min(d, DIST_U16[i - 512] + 100);
+      if (x > 0) d = Math.min(d, DIST_U16[i - 513] + 141);
+      if (x < 511) d = Math.min(d, DIST_U16[i - 511] + 141);
+    }
+    DIST_U16[i] = d;
+  }
+}
+for (let y = 511; y >= 0; y--) {
+  const r = y * 512;
+  for (let x = 511; x >= 0; x--) {
+    const i = r + x;
+    let d = DIST_U16[i];
+    if (d === 0) continue;
+    if (x < 511) d = Math.min(d, DIST_U16[i + 1] + 100);
+    if (y < 511) {
+      d = Math.min(d, DIST_U16[i + 512] + 100);
+      if (x < 511) d = Math.min(d, DIST_U16[i + 513] + 141);
+      if (x > 0) d = Math.min(d, DIST_U16[i + 511] + 141);
+    }
+    DIST_U16[i] = d;
+  }
+}
+
+const TERRAIN_U8 = new Uint8Array(512 * 512 * 4);
+for (let ty = 0; ty < 512; ty++) {
+  const rOff = ty * 512;
+  const bRow = (ty >>> 2) * 128;
+  for (let tx = 0; tx < 512; tx++) {
+    const i = rOff + tx;
+    const o = i * 4;
+    const tid = TILEMAP_U8[i];
+    const e = ELEVATION_U8[i];
+    TERRAIN_U8[o] = tid;
+    TERRAIN_U8[o + 1] = e;
+    if (tid === 0) {
+      TERRAIN_U8[o + 2] = Math.min(255, Math.round((DIST_U16[i] / 850.0) * 255.0));
+    } else {
+      const eS = ty < 511 ? ELEVATION_U8[i + 512] : 0;
+      const eE = tx < 511 ? ELEVATION_U8[i + 1] : 0;
+      const eW = tx > 0 ? ELEVATION_U8[i - 1] : 0;
+      const eN = ty > 0 ? ELEVATION_U8[i - 512] : 0;
+      const nTid = ty > 0 ? TILEMAP_U8[i - 512] : 0;
+      TERRAIN_U8[o + 2] = (eS < e ? 1 : 0) | (eE < e ? 2 : 0) | (eW < e ? 4 : 0) | (eN < e ? 8 : 0) |
+        (((tid === 7 || tid === 1) && (nTid === 2 || nTid === 3 || nTid === 6)) ? 16 : 0);
+    }
+    TERRAIN_U8[o + 3] = (MAX_E4[bRow + (tx >>> 2)] << 5);
+  }
+}
+
+const ATLAS_U8 = genAtlas();
+const terrainTex = createTexture(512, 512, gl.RGBA, gl.UNSIGNED_BYTE, TERRAIN_U8);
+const atlasTex = createTexture(512, 512, gl.RGBA, gl.UNSIGNED_BYTE, ATLAS_U8);
+const playerTex = createTexture(128, 128, gl.RGBA, gl.UNSIGNED_BYTE, genPlayerSpritesheet());
+const objMetaTex = createTexture(512, 512, gl.RGBA, gl.UNSIGNED_BYTE, OBJ_META_U8);
+
+const CHUNK_STATE = new Uint8Array(NUM_CHUNKS);
+const CHUNK_DATA = new Array(NUM_CHUNKS).fill(null);
+const CHUNK_TERR_UPLOAD = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 4);
+const CHUNK_META_UPLOAD = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 4);
+const canSubTex = typeof gl.texSubImage2D === 'function';
+let chunkTick = 0;
+
+function isSpawnShowcase(tx, ty) {
+  return (tx === SPAWN_TX - 2 && ty === SPAWN_TY + 2) ||
+         (tx === SPAWN_TX + 3 && ty === SPAWN_TY - 2) ||
+         (tx === SPAWN_TX - 3 && ty === SPAWN_TY - 3);
+}
+
+function uploadChunkRegion(cx, cy) {
+  const x0 = cx * CHUNK_SIZE, y0 = cy * CHUNK_SIZE;
+  if (!canSubTex) return;
+  for (let ly = 0; ly < CHUNK_SIZE; ly++) {
+    const srcOff = ((y0 + ly) * 512 + x0) * 4;
+    const dstOff = ly * CHUNK_SIZE * 4;
+    CHUNK_TERR_UPLOAD.set(TERRAIN_U8.subarray(srcOff, srcOff + CHUNK_SIZE * 4), dstOff);
+    CHUNK_META_UPLOAD.set(OBJ_META_U8.subarray(srcOff, srcOff + CHUNK_SIZE * 4), dstOff);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, terrainTex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, CHUNK_SIZE, CHUNK_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, CHUNK_TERR_UPLOAD);
+  gl.bindTexture(gl.TEXTURE_2D, objMetaTex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, CHUNK_SIZE, CHUNK_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, CHUNK_META_UPLOAD);
+}
+
+function refreshChunkShadowMask(cx, cy, upload) {
+  if (cx < 0 || cy < 0 || cx >= CHUNK_GRID || cy >= CHUNK_GRID) return;
+  const x0 = cx * CHUNK_SIZE, y0 = cy * CHUNK_SIZE;
+  const x1 = x0 + CHUNK_SIZE - 1, y1 = y0 + CHUNK_SIZE - 1;
+  for (let ry = y0; ry <= y1; ry++) {
+    const rOff = ry * 512;
+    for (let rx = x0; rx <= x1; rx++) {
+      TERRAIN_U8[(rOff + rx) * 4 + 3] &= 224;
+    }
+  }
+  const sx0 = Math.max(0, x0 - 9), sx1 = Math.min(511, x1 + 9);
+  const sy0 = Math.max(0, y0 - 4), sy1 = Math.min(511, y1);
+  for (let sty = sy0; sty <= sy1; sty++) {
+    const sRow = sty * 512;
+    for (let stx = sx0; stx <= sx1; stx++) {
+      const idx = sRow + stx;
+      const mOff = idx * 4;
+      if (OBJ_META_U8[mOff] === 0) continue;
+      const scale = (OBJ_META_U8[mOff + 1] / 255.0) * 3.5;
+      const bByte = OBJ_META_U8[mOff + 2];
+      const tall = (bByte & 128) ? 2.0 : 1.0;
+      const wSpr = 32.0 * scale * 1.15;
+      const hSpr = 32.0 * scale * tall * 1.15;
+      const objElev = ELEVATION_U8[idx] * 16.0;
+      const rowStart = Math.max(0, y0 - sty);
+      const rowEnd = Math.min(4, y1 - sty);
+      for (let row = rowStart; row <= rowEnd; row++) {
+        const ry = sty + row;
+        const rRow = ry * 512;
+        const minTHit = (row === 0) ? -4.5 : Math.max(0.0, (row - 0.85) * 32.0);
+        const maxTHit = (row + 0.35) * 32.0;
+        const reachTiles = Math.ceil((row + 0.35) * 1.42);
+        const minRx = Math.max(x0, stx - 1 - reachTiles);
+        const maxRx = Math.min(x1, stx + 1 + reachTiles);
+        const xSpanMin = Math.floor((stx * 32.0 + 16.0 - 4.0 - wSpr * 0.56 - maxTHit * 1.42) / 32.0);
+        const xSpanMax = Math.floor((stx * 32.0 + 16.0 + 4.0 + wSpr * 0.56 + maxTHit * 1.42) / 32.0);
+        const rx0 = Math.max(minRx, xSpanMin);
+        const rx1 = Math.min(maxRx, xSpanMax);
+        const bit = 1 << row;
+        for (let rx = rx0; rx <= rx1; rx++) {
+          if (row > 0) {
+            const rxElev = ELEVATION_U8[rRow + rx] * 16.0;
+            const maxDrop = Math.max(0.0, objElev - Math.max(0.0, rxElev - 32.0));
+            if (minTHit > (0.98 * hSpr + maxDrop) / 0.78) continue;
+          }
+          TERRAIN_U8[(rRow + rx) * 4 + 3] |= bit;
+        }
+      }
+    }
+  }
+  if (upload) uploadChunkRegion(cx, cy);
+}
+
+function loadChunk(cx, cy, upload) {
+  const ci = cy * CHUNK_GRID + cx;
+  if (CHUNK_STATE[ci] === 1 && CHUNK_DATA[ci]) {
+    CHUNK_DATA[ci].lastUsed = chunkTick;
+    return false;
+  }
+  const x0 = cx * CHUNK_SIZE, y0 = cy * CHUNK_SIZE;
+  const billboards = [];
+
+  for (let ly = 0; ly < CHUNK_SIZE; ly++) {
+    const ty = y0 + ly;
+    const rowOff = ty * 512;
+    for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+      const tx = x0 + lx;
+      const idx = rowOff + tx;
+      const baseTid = TILEMAP_U8[idx];
+      const elev = ELEVATION_U8[idx];
+      const biome = classifyBiome(tx, ty, elev, baseTid);
+      BIOME_U8[idx] = biome;
+
+      let tid = baseTid;
+      const grove = fbm2(tx / 7.5, ty / 7.5, 303);
+      const outcrop = fbm2(tx / 6.0, ty / 6.0, 409);
+
+      if (baseTid !== 0 && baseTid !== 1 && baseTid !== 7 && !isSpawnShowcase(tx, ty)) {
+        const distSpawn = Math.hypot(tx - SPAWN_TX, ty - SPAWN_TY);
+        const h = (Math.imul(tx, 73856093) ^ Math.imul(ty, 19349663) ^ 0x9e3779b9) >>> 0;
+        if (distSpawn <= 2.5) {
+          tid = 2;
+        } else {
+          const flowerBed = fbm2(tx / 5.0, ty / 5.0, 521);
+          const under = fbm2(tx / 5.5, ty / 5.5, 613);
+          const lattice = (tx * 3 + ty * 5) & 3;
+          const isRim = (TERRAIN_U8[idx * 4 + 2] & 15) !== 0;
+
+          const treeThresh = (biome === BIOME_PINE) ? 0.50 :
+                             (biome === BIOME_SAKURA) ? 0.52 :
+                             (biome === BIOME_AUTUMN) ? 0.53 :
+                             (biome === BIOME_MEADOW) ? 0.56 :
+                             (biome === BIOME_MARSH) ? 0.57 :
+                             (biome === BIOME_COAST) ? 0.62 : 0.67;
+          const rockThresh = (biome === BIOME_ALPINE) ? 0.50 :
+                             (isRim ? 0.56 : 0.67);
+          const denseHeart = grove > treeThresh + 0.14;
+
+          if (grove > treeThresh && (lattice === 0 || (denseHeart && (h & 3) === 0))) {
+            tid = 5;
+          } else if (outcrop > rockThresh && ((h >>> 2) % (biome === BIOME_ALPINE ? 3 : 5) === 0)) {
+            tid = 4;
+          } else if (under > 0.56 && (biome !== BIOME_ALPINE || (h & 1) === 0)) {
+            tid = 3;
+          } else if (flowerBed > ((biome === BIOME_SAKURA || biome === BIOME_MEADOW) ? 0.52 : 0.64) && biome !== BIOME_ALPINE && biome !== BIOME_COAST) {
+            tid = 6;
+          } else if (grove > 0.55) {
+            tid = 3;
+          } else {
+            tid = 2;
+          }
+        }
+        TILEMAP_U8[idx] = tid;
+      }
+
+      const off = idx * 4;
+      TERRAIN_U8[off] = tid;
+      if (tid === 7 || tid === 1) {
+        const nTid = ty > 0 ? TILEMAP_U8[idx - 512] : 0;
+        if (nTid === 2 || nTid === 3 || nTid === 6) TERRAIN_U8[off + 2] |= 16;
+        else TERRAIN_U8[off + 2] &= ~16;
+      } else {
+        TERRAIN_U8[off + 2] &= ~16;
+      }
+      if (ly === CHUNK_SIZE - 1 && ty + 1 < 512) {
+        const sIdx = idx + 512;
+        const sTid = TILEMAP_U8[sIdx];
+        if (sTid === 7 || sTid === 1) {
+          if (tid === 2 || tid === 3 || tid === 6) TERRAIN_U8[sIdx * 4 + 2] |= 16;
+          else TERRAIN_U8[sIdx * 4 + 2] &= ~16;
+        }
+      }
+
+      const h = (Math.imul(tx, 73856093) ^ Math.imul(ty, 19349663)) >>> 0;
+      const showSpr = (tid === 4 || tid === 5) || (tid === 3 && ((h % 3) === 0));
+      if (showSpr) {
+        const v = pickBiomeObstacleVariant(biome, tid, tx, ty, h, elev, grove, outcrop);
+        const scaleByte = Math.max(1, Math.min(255, Math.round((v.scale / 3.5) * 255)));
+        const wQ = Math.max(0, Math.min(7, Math.round(((v.wVar - 0.88) / 0.24) * 7)));
+        const hQ = Math.max(0, Math.min(7, Math.round(((v.hVar - 0.90) / 0.22) * 7)));
+        const jxQ = Math.max(0, Math.min(15, Math.round(((v.jx + 4.0) / 8.0) * 15)));
+        const jyQ = Math.max(0, Math.min(15, Math.round(((v.jy + 2.5) / 5.0) * 15)));
+        OBJ_META_U8[off]     = v.atlasIdx;
+        OBJ_META_U8[off + 1] = scaleByte;
+        OBJ_META_U8[off + 2] = (v.tall > 1.5 ? 128 : 0) | (v.flipX < 0 ? 64 : 0) | (wQ << 3) | hQ;
+        OBJ_META_U8[off + 3] = (jxQ << 4) | jyQ;
+
+        const qScale = (scaleByte / 255.0) * 3.5;
+        const qTall = (OBJ_META_U8[off + 2] & 128) ? 2.0 : 1.0;
+        const qFlip = (OBJ_META_U8[off + 2] & 64) ? -1.0 : 1.0;
+        const qWVar = 0.88 + (wQ / 7.0) * 0.24;
+        const qHVar = 0.90 + (hQ / 7.0) * 0.22;
+        const qJx = -4.0 + (jxQ / 15.0) * 8.0;
+        const qJy = -2.5 + (jyQ / 15.0) * 5.0;
+        const swayAmp = (tid === 4) ? 0.0 : ((qTall > 1.5) ? (0.012 / Math.max(1.0, qScale * 0.6)) : 0.018);
+
+        billboards.push({
+          tx, ty, tid,
+          wx: tx * 32 + 16 + qJx,
+          wy: ty * 32 + 24 + qJy,
+          objElev: elev * 16.0,
+          atlasIdx: v.atlasIdx,
+          scale: qScale,
+          tall: qTall,
+          flipX: qFlip,
+          wVar: qWVar,
+          hVar: qHVar,
+          swayAmp
+        });
+      } else {
+        OBJ_META_U8[off] = 0; OBJ_META_U8[off + 1] = 0; OBJ_META_U8[off + 2] = 0; OBJ_META_U8[off + 3] = 0;
+      }
+    }
+  }
+
+  CHUNK_STATE[ci] = 1;
+  CHUNK_DATA[ci] = { cx, cy, lastUsed: chunkTick, billboards };
+  refreshChunkShadowMask(cx, cy, upload);
+  for (let dy = 0; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const nx = cx + dx, ny = cy + dy;
+      if (nx >= 0 && ny >= 0 && nx < CHUNK_GRID && ny < CHUNK_GRID && CHUNK_STATE[ny * CHUNK_GRID + nx] === 1) {
+        refreshChunkShadowMask(nx, ny, upload);
+      }
+    }
+  }
+  return true;
+}
+
+function unloadChunk(cx, cy) {
+  const ci = cy * CHUNK_GRID + cx;
+  if (CHUNK_STATE[ci] === 0) return;
+  CHUNK_STATE[ci] = 0;
+  CHUNK_DATA[ci] = null;
+  const x0 = cx * CHUNK_SIZE, y0 = cy * CHUNK_SIZE;
+  for (let ly = 0; ly < CHUNK_SIZE; ly++) {
+    const rOff = (y0 + ly) * 512 + x0;
+    for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+      const idx = rOff + lx;
+      const o = idx * 4;
+      OBJ_META_U8[o] = 0; OBJ_META_U8[o + 1] = 0; OBJ_META_U8[o + 2] = 0; OBJ_META_U8[o + 3] = 0;
+      TERRAIN_U8[o + 3] &= 224;
+      if (TILEMAP_U8[idx] >= 3 && TILEMAP_U8[idx] <= 6 && !isSpawnShowcase(x0 + lx, y0 + ly)) {
+        TILEMAP_U8[idx] = 2;
+        TERRAIN_U8[o] = 2;
+      }
+    }
+  }
+}
+
+let activeChunkCount = 0;
+function streamChunks(px, py, budget) {
+  chunkTick++;
+  const pcx = Math.max(0, Math.min(CHUNK_GRID - 1, Math.floor(px / (CHUNK_SIZE * 32))));
+  const pcy = Math.max(0, Math.min(CHUNK_GRID - 1, Math.floor(py / (CHUNK_SIZE * 32))));
+  const minCx = Math.max(0, pcx - 3), maxCx = Math.min(CHUNK_GRID - 1, pcx + 3);
+  const minCy = Math.max(0, pcy - 3), maxCy = Math.min(CHUNK_GRID - 1, pcy + 2);
+
+  let built = 0;
+  for (let r = 0; r <= 3 && built < budget; r++) {
+    for (let cy = minCy; cy <= maxCy && built < budget; cy++) {
+      for (let cx = minCx; cx <= maxCx && built < budget; cx++) {
+        if (Math.max(Math.abs(cx - pcx), Math.abs(cy - pcy)) !== r) continue;
+        const ci = cy * CHUNK_GRID + cx;
+        if (CHUNK_STATE[ci] === 0) {
+          loadChunk(cx, cy, true);
+          activeChunkCount++;
+          built++;
+        } else if (CHUNK_DATA[ci]) {
+          CHUNK_DATA[ci].lastUsed = chunkTick;
+        }
+      }
+    }
+  }
+
+  if (activeChunkCount > 64) {
+    for (let cy = 0; cy < CHUNK_GRID; cy++) {
+      for (let cx = 0; cx < CHUNK_GRID; cx++) {
+        const ci = cy * CHUNK_GRID + cx;
+        if (CHUNK_STATE[ci] === 1 && (Math.abs(cx - pcx) > 4 || Math.abs(cy - pcy) > 4)) {
+          unloadChunk(cx, cy);
+          activeChunkCount--;
+        }
+      }
+    }
+  }
+}
+
+streamChunks(PLAYER_F32[0], PLAYER_F32[1], 128);
+gl.bindTexture(gl.TEXTURE_2D, terrainTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, TERRAIN_U8);
+gl.bindTexture(gl.TEXTURE_2D, objMetaTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, OBJ_META_U8);
+const RAY_LUT_U8 = new Uint8Array(1024 * 4);
+const rayLutTex = createTexture(1024, 1, gl.RGBA, gl.UNSIGNED_BYTE, RAY_LUT_U8);
+let lastLutElev = -9999.0, lastLutDepth = -1.0;
+
+function updateRayLUT(camE, depthPlayer, K, pitch) {
+  if (Math.abs(camE - lastLutElev) <= 0.04 && Math.abs(depthPlayer - lastLutDepth) <= 0.1) return;
+  lastLutElev = camE;
+  lastLutDepth = depthPlayer;
+  const INV_EXP = 1.0 / 0.72;
+  const dMax = K / pitch;
+  const maxZ = 7.0 * 16.0 - camE;
+  const minZ = -camE;
+  const ratio = maxZ / (K * INV_EXP);
+  const sCrit = maxZ > 0.001 ? Math.pow(ratio, 2.5714286) : 0.0;
+  const Amax = maxZ > 0.001 ? ((INV_EXP - 1.0) * Math.pow(sCrit, INV_EXP) + pitch * maxZ / K) : 0.0;
+  const dCrit = maxZ > 0.001 ? (K / (sCrit + pitch)) : dMax;
+
+  for (let i = 0; i < 1024; i++) {
+    const syScreen = -0.25 + ((i + 0.5) / 1024.0) * 1.15;
+    const syCurved = syScreen > 0.0 ? Math.pow(syScreen, 0.72) : 0.0;
+    const depth = syScreen > 0.0 ? (K / (syCurved + pitch)) : dMax;
+
+    let dStart = dMax + 10.0;
+    let isMiss = true;
+    if (maxZ <= 0.001) {
+      dStart = syScreen > 0.0 ? depth : (dMax + 10.0);
+      isMiss = syScreen <= 0.0;
+    } else if (syScreen > 0.0 || -syScreen < Amax) {
+      isMiss = false;
+      let dLow = 4.0;
+      let dHigh = syScreen <= 0.0 ? dCrit : depth;
+      let d = Math.min(dHigh * 0.85, Math.max(20.0, depthPlayer * 0.9));
+      if (d <= dLow || d >= dHigh) d = 0.5 * (dLow + dHigh);
+      for (let it = 0; it < 12; it++) {
+        const s = Math.max(1e-5, K / d - pitch);
+        const syG = Math.pow(s, INV_EXP);
+        const f = (syG - syScreen) * d - maxZ;
+        const df = syG - syScreen - INV_EXP * (K / d) * (syG / s);
+        if (f > 0.0) dLow = Math.max(dLow, d); else dHigh = Math.min(dHigh, d);
+        let dNew = Math.abs(df) > 1e-4 ? (d - f / df) : (0.5 * (dLow + dHigh));
+        if (dNew < dLow || dNew > dHigh) dNew = 0.5 * (dLow + dHigh);
+        d = dNew;
+      }
+      dStart = d;
+    }
+
+    let dEnd = dMax;
+    if (camE <= 0.01) {
+      dEnd = syScreen > 0.0 ? depth : dMax;
+    } else if (syScreen * dMax > camE) {
+      let dLow = depth, dHigh = dMax;
+      let d = Math.min(dMax * 0.98, Math.max(depth, dMax * 0.5));
+      if (d <= dLow || d >= dHigh) d = 0.5 * (dLow + dHigh);
+      for (let it = 0; it < 12; it++) {
+        const s = Math.max(1e-5, K / d - pitch);
+        const syG = Math.pow(s, INV_EXP);
+        const f = (syG - syScreen) * d - minZ;
+        const df = syG - syScreen - INV_EXP * (K / d) * (syG / s);
+        if (f > 0.0) dLow = Math.max(dLow, d); else dHigh = Math.min(dHigh, d);
+        let dNew = Math.abs(df) > 1e-4 ? (d - f / df) : (0.5 * (dLow + dHigh));
+        if (dNew < dLow || dNew > dHigh) dNew = 0.5 * (dLow + dHigh);
+        d = dNew;
+      }
+      dEnd = d;
+    }
+
+    const uStart = isMiss ? 65535 : Math.max(0, Math.min(65534, Math.round((dStart / dMax) * 65534)));
+    const uEnd   = Math.max(0, Math.min(65535, Math.round((dEnd / dMax) * 65535)));
+    const o = i * 4;
+    RAY_LUT_U8[o]     = (uStart >>> 8) & 255;
+    RAY_LUT_U8[o + 1] = uStart & 255;
+    RAY_LUT_U8[o + 2] = (uEnd >>> 8) & 255;
+    RAY_LUT_U8[o + 3] = uEnd & 255;
+  }
+
+  gl.bindTexture(gl.TEXTURE_2D, rayLutTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1024, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, RAY_LUT_U8);
+}
+
+const IS_MOBILE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+let resScale = IS_MOBILE ? 0.68 : 1.0;
+const RES_MIN = IS_MOBILE ? 0.54 : 0.72;
+const RES_MAX = IS_MOBILE ? 0.86 : 1.0;
+function getActiveZoom() { return ZOOM * resScale; }
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let w = window.innerWidth * dpr * resScale;
+  let h = window.innerHeight * dpr * resScale;
+  const maxPixels = Math.round(700000 * resScale * resScale);
+  if (w * h > maxPixels) {
+    const scale = Math.sqrt(maxPixels / (w * h));
+    w *= scale;
+    h *= scale;
+  }
+  const nw = Math.max(1, Math.floor(w));
+  const nh = Math.max(1, Math.floor(h));
+  if (canvas.width !== nw || canvas.height !== nh) {
+    canvas.width = nw;
+    canvas.height = nh;
+  }
+}
+window.addEventListener('resize', resizeCanvas, { passive: true });
+resizeCanvas();
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+}, { passive: false });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+const joyZone = document.getElementById('joystick-zone');
+const joyKnob = document.getElementById('joystick-knob');
+let joyActive = false, joyId = null, joyX = 0, joyY = 0;
+
+function updateJoystick(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width * 0.5;
+  const cy = rect.top + rect.height * 0.5;
+  const maxR = rect.width * 0.36;
+  let dx = clientX - cx, dy = clientY - cy;
+  const d = Math.hypot(dx, dy);
+  if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyX = dx / maxR; joyY = dy / maxR;
+}
+
+joyZone.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  joyActive = true; joyId = e.pointerId;
+  joyZone.setPointerCapture(e.pointerId);
+  updateJoystick(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointermove', e => {
+  if (joyActive && e.pointerId === joyId) updateJoystick(e.clientX, e.clientY);
+});
+function resetJoy(e) {
+  if (e.pointerId === joyId) {
+    joyActive = false; joyId = null; joyX = 0; joyY = 0;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  }
+}
+joyZone.addEventListener('pointerup', resetJoy);
+joyZone.addEventListener('pointercancel', resetJoy);
+
+const elFps = document.getElementById('fps-txt');
+const elCoord = document.getElementById('coord-txt');
+const elStart = document.getElementById('modal-start');
+
+let running = false;
+let lastTime = 0;
+let fpsAcc = 0, fpsCount = 0;
+let gameTime = 0;
+let camX = 0, camY = 0;
+
+let playerDir = 0;
+let playerFrame = 1;
+let animTimer = 0;
+let velX = 0, velY = 0;
+let playerElev = 0;
+let camElev = 0;
+let playerVelZ = 0;
+let lastTargetElev = 0;
+let boingSquash = 0;
+let boingVel = 0;
+
+function getTerrainHeight(wx, wy) {
+  const tx = Math.floor(wx / 32);
+  const ty = Math.floor(wy / 32);
+  if (tx < 0 || tx >= 512 || ty < 0 || ty >= 512) return 0;
+  return ELEVATION_U8[ty * 512 + tx] * 16.0;
+}
+
+function enterMobileFullscreen() {
+  const isMobile = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+  if (!isMobile) return;
+  const root = document.documentElement;
+  const lockLandscape = () => {
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  };
+  const reqFs = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+  if (reqFs) {
+    let p;
+    try {
+      p = reqFs.call(root, { navigationUI: 'hide' });
+    } catch (_) {
+      p = reqFs.call(root);
+    }
+    Promise.resolve(p).then(lockLandscape).catch(lockLandscape);
+  } else {
+    lockLandscape();
+  }
+}
+
+function startGame() {
+  elStart.style.display = 'none';
+  running = true;
+  lastTime = 0;
+  enterMobileFullscreen();
+  startBgm();
+}
+
+enterMobileFullscreen();
+window.addEventListener('pointerdown', () => {
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) enterMobileFullscreen();
+}, { passive: true });
+
+document.getElementById('btn-start').addEventListener('click', startGame);
+
+let lastDt = 0.016;
+let sunVis = 1.0;
+
+function jsCloudMask(px, py, cx, cy, s) {
+  const dx = (px - cx) / s, dy = (py - cy) / s;
+  if (dy > 0.011) return 0;
+  if (Math.hypot(dx, dy + 0.005) < 0.022 || Math.hypot(dx + 0.020, dy - 0.002) < 0.016 ||
+      Math.hypot(dx - 0.022, dy - 0.001) < 0.017 || Math.hypot(dx - 0.008, dy + 0.013) < 0.014) {
+    return dy > 0.003 ? 1 : 2;
+  }
+  return 0;
+}
+
+function fastSyGroundJS(s) {
+  if (s <= 0) return 0;
+  return s * (0.09 + 1.055 * Math.sqrt(s) - 0.145 * s);
+}
+
+function isHillOccludingPoint(sxPx, syPx, px, py, depthPlayer, K, pitch, dMax) {
+  const baseHorizonY = 0.145, LAYER_H = 16.0, INV_EXP = 1.0 / 0.72;
+  const xNorm = (sxPx / canvas.width - 0.5) * 2.0;
+  const syScreen = (syPx / canvas.height) - xNorm * xNorm * 0.065 - baseHorizonY;
+  const maxZ = 7.0 * LAYER_H - camElev;
+  if (maxZ <= 0.001) return syScreen > 0.0;
+  let dHigh = dMax;
+  if (syScreen <= 0.0) {
+    const ratio = maxZ / (K * INV_EXP);
+    const sCrit = Math.pow(ratio, 2.5714286);
+    const Amax = (INV_EXP - 1.0) * Math.pow(sCrit, INV_EXP) + pitch * maxZ / K;
+    if (-syScreen >= Amax) return false;
+    dHigh = K / (sCrit + pitch);
+  } else {
+    dHigh = K / (Math.pow(syScreen, 0.72) + pitch);
+  }
+  let dLow = 4.0, d = Math.min(dHigh * 0.85, Math.max(20.0, depthPlayer * 0.9));
+  if (d <= dLow || d >= dHigh) d = 0.5 * (dLow + dHigh);
+  for (let it = 0; it < 4; it++) {
+    const s = Math.max(0.0001, K / d - pitch);
+    const syG = fastSyGroundJS(s);
+    const f = (syG - syScreen) * d - maxZ;
+    if (Math.abs(f) < 0.05) break;
+    const df = syG - syScreen - INV_EXP * (K / d) * (syG / s);
+    if (f > 0.0) dLow = Math.max(dLow, d); else dHigh = Math.min(dHigh, d);
+    let dNew = (Math.abs(df) > 0.0001) ? (d - f / df) : (0.5 * (dLow + dHigh));
+    if (dNew < dLow || dNew > dHigh) dNew = 0.5 * (dLow + dHigh);
+    d = dNew;
+  }
+  const dStart = d;
+  if (dStart >= dMax) return false;
+  const sx = (sxPx - canvas.width * 0.5) / canvas.height;
+  let tcX = Math.floor((px + sx * dStart) / 32), tcY = Math.floor((py + depthPlayer - dStart) / 32);
+  let elevCurr = (tcX >= 0 && tcY >= 0 && tcX < 512 && tcY < 512) ? ELEVATION_U8[tcY * 512 + tcX] : 0;
+  let zPrev = (fastSyGroundJS(Math.max(1e-5, K / dStart - pitch)) - syScreen) * dStart;
+  if (elevCurr > 0.5 && zPrev <= elevCurr * LAYER_H - camElev + 0.25) return true;
+  let dNextY = depthPlayer - (tcY * 32 - py);
+  const sxSign = sx > 0 ? 1 : -1;
+  let dNextX = Math.abs(sx) > 0.0005 ? (((sx > 0 ? tcX + 1 : tcX) * 32 - px) / sx) : 1e9;
+  for (let k = 0; k < 36; k++) {
+    const dCross = Math.min(dNextX, dNextY);
+    if (dCross >= dMax) break;
+    if (dNextY <= dNextX) { tcY -= 1; dNextY = depthPlayer - (tcY * 32 - py); }
+    else { tcX += sxSign; dNextX = ((sx > 0 ? tcX + 1 : tcX) * 32 - px) / sx; }
+    const elevNext = (tcX >= 0 && tcY >= 0 && tcX < 512 && tcY < 512) ? ELEVATION_U8[tcY * 512 + tcX] : 0;
+    if (elevCurr > 0.5 || elevNext > 0.5) {
+      const zCross = (fastSyGroundJS(Math.max(1e-5, K / dCross - pitch)) - syScreen) * dCross;
+      const topRel = elevCurr * LAYER_H - camElev;
+      if (elevCurr > 0.5 && zCross <= topRel + 0.05 && zPrev >= topRel - 0.05 && zPrev >= zCross - 0.05) return true;
+      if (elevNext > elevCurr && zCross <= elevNext * LAYER_H - camElev + 0.05 && zCross >= topRel - 0.05) return true;
+      if (syScreen < 0 && zCross > maxZ + 0.5 && zCross > zPrev) break;
+      zPrev = zCross;
+    }
+    elevCurr = elevNext;
+  }
+  return false;
+}
+
+const DAY_CYCLE_SEC = 96.0;
+const DAY_START_OFFSET = 0.30;
+const elVig = document.getElementById('vignette-overlay');
+let lastVigCss = '';
+const SKY_KEYS = [
+  { p: 0.00, skyTop:[0.02,0.03,0.10], skyBot:[0.06,0.11,0.24], mtn:[0.05,0.09,0.20], lit:[0.66,0.76,0.98], sh:[0.16,0.20,0.34], fog:[0.06,0.10,0.22], clTop:[0.28,0.36,0.52], clBot:[0.15,0.20,0.34], flare:[0.58,0.76,1.00], water:[0.02,0.06,0.18], vig:[4,7,22,0.78], star:1.00, night:1.00, shPow:0.56 },
+  { p: 0.16, skyTop:[0.06,0.09,0.24], skyBot:[0.28,0.24,0.44], mtn:[0.16,0.16,0.32], lit:[0.78,0.78,0.92], sh:[0.22,0.24,0.40], fog:[0.22,0.20,0.36], clTop:[0.48,0.44,0.62], clBot:[0.28,0.26,0.44], flare:[0.90,0.68,0.64], water:[0.04,0.10,0.26], vig:[32,22,58,0.58], star:0.65, night:0.68, shPow:0.42 },
+  { p: 0.24, skyTop:[0.18,0.36,0.70], skyBot:[0.98,0.66,0.50], mtn:[0.46,0.40,0.56], lit:[1.12,0.90,0.78], sh:[0.28,0.32,0.52], fog:[0.86,0.68,0.62], clTop:[1.00,0.86,0.78], clBot:[0.76,0.58,0.62], flare:[1.00,0.76,0.54], water:[0.06,0.18,0.38], vig:[245,165,126,0.38], star:0.15, night:0.25, shPow:0.78 },
+  { p: 0.34, skyTop:[0.22,0.68,0.96], skyBot:[0.72,0.92,0.99], mtn:[0.58,0.79,0.91], lit:[1.05,1.03,0.96], sh:[0.36,0.45,0.62], fog:[0.72,0.90,0.98], clTop:[0.99,1.00,1.00], clBot:[0.84,0.92,0.98], flare:[1.00,0.92,0.72], water:[0.05,0.22,0.45], vig:[185,226,248,0.32], star:0.00, night:0.00, shPow:0.95 },
+  { p: 0.62, skyTop:[0.24,0.62,0.92], skyBot:[0.82,0.88,0.94], mtn:[0.54,0.70,0.84], lit:[1.08,0.98,0.86], sh:[0.34,0.40,0.58], fog:[0.78,0.84,0.90], clTop:[1.00,0.95,0.88], clBot:[0.84,0.84,0.90], flare:[1.00,0.84,0.60], water:[0.05,0.20,0.42], vig:[235,204,168,0.34], star:0.00, night:0.06, shPow:0.92 },
+  { p: 0.72, skyTop:[0.18,0.16,0.44], skyBot:[0.99,0.48,0.28], mtn:[0.42,0.24,0.42], lit:[1.16,0.76,0.56], sh:[0.26,0.22,0.44], fog:[0.86,0.52,0.44], clTop:[1.00,0.72,0.56], clBot:[0.62,0.36,0.48], flare:[1.00,0.58,0.32], water:[0.06,0.12,0.30], vig:[172,56,48,0.46], star:0.25, night:0.35, shPow:0.78 },
+  { p: 0.83, skyTop:[0.04,0.07,0.19], skyBot:[0.10,0.18,0.36], mtn:[0.08,0.14,0.28], lit:[0.74,0.84,1.00], sh:[0.18,0.23,0.38], fog:[0.10,0.16,0.32], clTop:[0.36,0.46,0.64], clBot:[0.20,0.28,0.44], flare:[0.62,0.78,1.00], water:[0.03,0.09,0.24], vig:[12,20,52,0.64], star:0.82, night:0.82, shPow:0.62 },
+  { p: 1.00, skyTop:[0.02,0.03,0.10], skyBot:[0.06,0.11,0.24], mtn:[0.05,0.09,0.20], lit:[0.66,0.76,0.98], sh:[0.16,0.20,0.34], fog:[0.06,0.10,0.22], clTop:[0.28,0.36,0.52], clBot:[0.15,0.20,0.34], flare:[0.58,0.76,1.00], water:[0.02,0.06,0.18], vig:[4,7,22,0.78], star:1.00, night:1.00, shPow:0.56 }
+];
+
+const ATMO = {
+  phase: 0.30, label: 'SIANG',
+  sunX: 0.83, sunY: 0.065, moonX: 0.17, moonY: 0.22,
+  sunUp: 1.0, moonUp: 0.0, starVis: 0.0, nightAmt: 0.0, shadowPower: 0.95,
+  lightX: 1.05, lightZ: 1.65,
+  skyTop:[0,0,0], skyBot:[0,0,0], mtn:[0,0,0], lit:[1,1,1], sh:[0,0,0],
+  fog:[0,0,0], clTop:[1,1,1], clBot:[1,1,1], flare:[1,1,1], water:[0,0,0]
+};
+
+function lerp3(dst, a, b, t) {
+  dst[0] = a[0] + (b[0] - a[0]) * t;
+  dst[1] = a[1] + (b[1] - a[1]) * t;
+  dst[2] = a[2] + (b[2] - a[2]) * t;
+}
+
+function updateAtmosphere(tSec) {
+  const p = ((tSec / DAY_CYCLE_SEC) + DAY_START_OFFSET) % 1.0;
+  ATMO.phase = p;
+  if (p < 0.08 || p >= 0.92) ATMO.label = 'T.MALAM';
+  else if (p < 0.17) ATMO.label = 'MALAM';
+  else if (p < 0.30) ATMO.label = 'FAJAR';
+  else if (p < 0.65) ATMO.label = 'SIANG';
+  else if (p < 0.79) ATMO.label = 'SENJA';
+  else ATMO.label = 'MALAM';
+
+  let k0 = SKY_KEYS[0], k1 = SKY_KEYS[1];
+  for (let i = 0; i < SKY_KEYS.length - 1; i++) {
+    if (p >= SKY_KEYS[i].p && p <= SKY_KEYS[i + 1].p) { k0 = SKY_KEYS[i]; k1 = SKY_KEYS[i + 1]; break; }
+  }
+  const span = Math.max(0.0001, k1.p - k0.p);
+  const u = Math.max(0, Math.min(1, (p - k0.p) / span));
+  const s = u * u * (3.0 - 2.0 * u);
+
+  lerp3(ATMO.skyTop, k0.skyTop, k1.skyTop, s);
+  lerp3(ATMO.skyBot, k0.skyBot, k1.skyBot, s);
+  lerp3(ATMO.mtn,    k0.mtn,    k1.mtn,    s);
+  lerp3(ATMO.lit,    k0.lit,    k1.lit,    s);
+  lerp3(ATMO.sh,     k0.sh,     k1.sh,     s);
+  lerp3(ATMO.fog,    k0.fog,    k1.fog,    s);
+  lerp3(ATMO.clTop,  k0.clTop,  k1.clTop,  s);
+  lerp3(ATMO.clBot,  k0.clBot,  k1.clBot,  s);
+  lerp3(ATMO.flare,  k0.flare,  k1.flare,  s);
+  lerp3(ATMO.water,  k0.water,  k1.water,  s);
+  ATMO.starVis  = k0.star  + (k1.star  - k0.star)  * s;
+  ATMO.nightAmt = k0.night + (k1.night - k0.night) * s;
+  const baseShPow = k0.shPow + (k1.shPow - k0.shPow) * s;
+
+  if (elVig && elVig.style) {
+    const vr = Math.round(k0.vig[0] + (k1.vig[0] - k0.vig[0]) * s);
+    const vg = Math.round(k0.vig[1] + (k1.vig[1] - k0.vig[1]) * s);
+    const vb = Math.round(k0.vig[2] + (k1.vig[2] - k0.vig[2]) * s);
+    const va = (k0.vig[3] + (k1.vig[3] - k0.vig[3]) * s).toFixed(2);
+    const vigKey = `${vr},${vg},${vb},${va}`;
+    if (vigKey !== lastVigCss) {
+      lastVigCss = vigKey;
+      elVig.style.background = `radial-gradient(circle at center, transparent 58%, rgba(${vigKey}) 100%)`;
+    }
+  }
+
+  const sunTheta = (p - 0.22) * Math.PI * 2.0;
+  const sunAlt = Math.sin(sunTheta);
+  const sunHoriz = Math.cos(sunTheta);
+  ATMO.sunX = 0.5 + 0.42 * sunHoriz;
+  ATMO.sunY = 0.145 - sunAlt * 0.120;
+  ATMO.sunUp = Math.max(0.0, Math.min(1.0, (sunAlt + 0.08) / 0.16));
+
+  const moonAlt = -sunAlt;
+  const moonHoriz = -sunHoriz;
+  ATMO.moonX = 0.5 + 0.42 * moonHoriz;
+  ATMO.moonY = 0.145 - moonAlt * 0.120;
+  ATMO.moonUp = Math.max(0.0, Math.min(1.0, (moonAlt + 0.08) / 0.16));
+
+  const activeHoriz = (sunAlt >= 0.0) ? sunHoriz : moonHoriz;
+  const activeAlt = Math.max(0.14, Math.abs(sunAlt));
+  ATMO.lightX = activeHoriz * (1.35 - activeAlt * 0.65);
+  ATMO.lightZ = 0.78 + activeAlt * 1.65;
+  ATMO.shadowPower = baseShPow * Math.min(1.0, Math.abs(sunAlt) / 0.14 + 0.22);
+}
+updateAtmosphere(0);
+
+function computeSunVisibility(px, py, depthPlayer, K, pitch, renderList) {
+  const asp = canvas.width / canvas.height;
+  const isDayFlare = ATMO.sunUp > 0.08;
+  const celestialVisWeight = isDayFlare ? ATMO.sunUp : (ATMO.moonUp * 0.30);
+  if (celestialVisWeight <= 0.01) return 0.0;
+
+  const sunCX = (isDayFlare ? ATMO.sunX : ATMO.moonX) * asp;
+  const sunCY = isDayFlare ? ATMO.sunY : ATMO.moonY;
+  const sunPxX = sunCX * canvas.height;
+  const sunPxY = sunCY * canvas.height;
+  const sunR = 0.036 * canvas.height;
+  const dMax = K / pitch;
+
+  const occluders = [];
+  for (let i = 0; i < renderList.length; i++) {
+    const it = renderList[i];
+    if (it.isPlayer) continue;
+    const hw = 16 * it.wVar * it.spriteZoom + sunR + 4;
+    const hh = 16 * it.tall * it.hVar * it.spriteZoom + sunR + 4;
+    if (Math.abs(sunPxX - it.screenX) <= hw && Math.abs(sunPxY - it.screenY) <= hh) {
+      occluders.push(it);
+    }
+  }
+
+  const wrapW = asp + 0.35;
+  const clouds = [
+    [((0.25 + gameTime * 0.007) % wrapW) - 0.17, 0.072, 1.25],
+    [((0.85 + gameTime * 0.005) % wrapW) - 0.17, 0.052, 0.95],
+    [((1.42 + gameTime * 0.009) % wrapW) - 0.17, 0.088, 1.35],
+    [((1.95 + gameTime * 0.006) % wrapW) - 0.17, 0.060, 0.85]
+  ];
+
+  const samples = IS_MOBILE ? 5 : 9;
+  const stepAng = IS_MOBILE ? (Math.PI * 0.5) : (Math.PI * 0.25);
+  const angOff = IS_MOBILE ? (Math.PI * 0.25) : 0.0;
+  let visSum = 0.0;
+  for (let s = 0; s < samples; s++) {
+    const ang = (s - 1) * stepAng + angOff;
+    const rad = (s === 0) ? 0.0 : sunR * 0.68;
+    const sxPx = sunPxX + Math.cos(ang) * rad;
+    const syPx = sunPxY + Math.sin(ang) * rad;
+
+    let blocked = isHillOccludingPoint(sxPx, syPx, px, py, depthPlayer, K, pitch, dMax);
+    if (!blocked) {
+      for (let j = 0; j < occluders.length; j++) {
+        const it = occluders[j];
+        const sqX = it.flipX * it.wVar / it.plump;
+        const sqY = it.tall * it.hVar * it.plump;
+        const pY = (syPx - it.screenY) / (32 * it.spriteZoom);
+        const aY = pY / sqY;
+        if (aY < -0.5 || aY > 0.5) continue;
+        const pX = (sxPx - it.screenX) / (32 * it.spriteZoom);
+        const aX = (pX - it.swayVal * Math.max(0, 0.5 - aY)) / sqX;
+        if (aX < -0.5 || aX > 0.5) continue;
+        const colX = (it.atlasIdx % 8) * 64 + Math.min(63, Math.max(0, Math.floor((aX + 0.5) * 64)));
+        const rowY = Math.floor(it.atlasIdx / 8) * 64 + Math.min(it.tall * 64 - 1, Math.max(0, Math.floor((aY + 0.5) * it.tall * 64)));
+        if (ATLAS_U8[(rowY * 512 + colX) * 4 + 3] >= 128) {
+          blocked = true;
+          break;
+        }
+      }
+    }
+    if (!blocked) {
+      const pAspX = sxPx / canvas.height, pAspY = syPx / canvas.height;
+      let cm = 0;
+      for (let c = 0; c < 4; c++) cm = Math.max(cm, jsCloudMask(pAspX, pAspY, clouds[c][0], clouds[c][1], clouds[c][2]));
+      visSum += (cm > 1.5) ? 0.35 : (cm > 0.5 ? 0.65 : 1.0);
+    }
+  }
+  return (visSum / samples) * celestialVisWeight;
+}
+
+const renderPool = [];
+const renderList = [];
+
+function render() {
+  updateAtmosphere(gameTime);
+  const activeZoom = getActiveZoom();
+  const depthPlayer = canvas.height / activeZoom;
+  const baseHorizonY = 0.145;
+  const pitch = 0.16;
+  const playerSy = Math.pow(0.58 - baseHorizonY, 0.72);
+  const K = depthPlayer * (playerSy + pitch);
+  updateRayLUT(camElev, depthPlayer, K, pitch);
+
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(ATMO.skyTop[0], ATMO.skyTop[1], ATMO.skyTop[2], 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  gl.useProgram(tileProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER, tileQuadBuf);
+  gl.enableVertexAttribArray(tileLoc.aPos);
+  gl.vertexAttribPointer(tileLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.uniform1i(tileLoc.atlas, 1);
+
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, terrainTex);
+  gl.uniform1i(tileLoc.terrain, 2);
+
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_2D, objMetaTex);
+  gl.uniform1i(tileLoc.objMeta, 3);
+
+  gl.activeTexture(gl.TEXTURE4);
+  gl.bindTexture(gl.TEXTURE_2D, playerTex);
+  gl.uniform1i(tileLoc.playerTex, 4);
+
+  gl.activeTexture(gl.TEXTURE5);
+  gl.bindTexture(gl.TEXTURE_2D, rayLutTex);
+  gl.uniform1i(tileLoc.rayLut, 5);
+
+  const px = PLAYER_F32[0];
+  const py = PLAYER_F32[1];
+  const pUVSpan = 32.0 / 128.0;
+  const pShadowU = playerFrame * pUVSpan;
+  const pShadowV = playerDir * pUVSpan;
+
+  gl.uniform2f(tileLoc.camOffset, camX, camY);
+  gl.uniform2f(tileLoc.camTarget, px, py);
+  gl.uniform2f(tileLoc.resolution, canvas.width, canvas.height);
+  gl.uniform1f(tileLoc.zoom, activeZoom);
+  gl.uniform2f(tileLoc.tilemapSize, 512, 512);
+  gl.uniform1f(tileLoc.tileSize, 32);
+  gl.uniform1f(tileLoc.time, gameTime);
+  gl.uniform2f(tileLoc.velocity, velX, velY);
+  gl.uniform1f(tileLoc.playerElev, playerElev);
+  gl.uniform1f(tileLoc.camElev, camElev);
+  gl.uniform4f(tileLoc.playerShadowUV, pShadowU, pShadowV, pUVSpan, pUVSpan);
+  gl.uniform1f(tileLoc.isMobile, IS_MOBILE ? 1.0 : 0.0);
+  gl.uniform3f(tileLoc.lightRay, ATMO.lightX, 1.0, ATMO.lightZ);
+  gl.uniform1f(tileLoc.shadowPower, ATMO.shadowPower);
+  gl.uniform4f(tileLoc.celestialPos, ATMO.sunX, ATMO.sunY, ATMO.moonX, ATMO.moonY);
+  gl.uniform4f(tileLoc.celestialVis, ATMO.sunUp, ATMO.moonUp, ATMO.starVis, ATMO.nightAmt);
+  gl.uniform3f(tileLoc.skyTop, ATMO.skyTop[0], ATMO.skyTop[1], ATMO.skyTop[2]);
+  gl.uniform3f(tileLoc.skyBot, ATMO.skyBot[0], ATMO.skyBot[1], ATMO.skyBot[2]);
+  gl.uniform3f(tileLoc.mtnCol, ATMO.mtn[0], ATMO.mtn[1], ATMO.mtn[2]);
+  gl.uniform3f(tileLoc.sunLitTint, ATMO.lit[0], ATMO.lit[1], ATMO.lit[2]);
+  gl.uniform3f(tileLoc.shadowCol, ATMO.sh[0], ATMO.sh[1], ATMO.sh[2]);
+  gl.uniform3f(tileLoc.fogCol, ATMO.fog[0], ATMO.fog[1], ATMO.fog[2]);
+  gl.uniform3f(tileLoc.cloudTop, ATMO.clTop[0], ATMO.clTop[1], ATMO.clTop[2]);
+  gl.uniform3f(tileLoc.cloudBot, ATMO.clBot[0], ATMO.clBot[1], ATMO.clBot[2]);
+  gl.uniform3f(tileLoc.flareCol, ATMO.flare[0], ATMO.flare[1], ATMO.flare[2]);
+  gl.uniform3f(tileLoc.waterDeep, ATMO.water[0], ATMO.water[1], ATMO.water[2]);
+  gl.uniform1f(tileLoc.boatAmt, boatScale);
+
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  const pScreenX = canvas.width * 0.5;
+  const pScreenY = canvas.height * 0.58 - 10.0 * activeZoom - ((playerElev - camElev) * activeZoom);
+
+  streamChunks(px, py, 2);
+
+  const ptx = Math.floor(px / 32);
+  const pty = Math.floor(py / 32);
+  const minTx = Math.max(0, ptx - 30);
+  const maxTx = Math.min(511, ptx + 30);
+  const minTy = Math.max(0, pty - 36);
+  const maxTy = Math.min(511, pty + 11);
+
+  const minCx = minTx >> 4;
+  const maxCx = maxTx >> 4;
+  const minCy = minTy >> 4;
+  const maxCy = maxTy >> 4;
+
+  let poolIdx = 0;
+  renderList.length = 0;
+
+  let pSlot = renderPool[poolIdx++] || (renderPool[poolIdx - 1] = {});
+  pSlot.isPlayer = true;
+  pSlot.isBoatBack = false;
+  pSlot.isBoatFront = false;
+  pSlot.isBoatOar = false;
+  pSlot.boatSide = 0;
+  pSlot.sortKey = py - playerElev;
+  renderList.push(pSlot);
+
+  if (boatScale > 0.02) {
+    let bBack = renderPool[poolIdx++] || (renderPool[poolIdx - 1] = {});
+    bBack.isPlayer = false;
+    bBack.isBoatBack = true;
+    bBack.isBoatFront = false;
+    bBack.isBoatOar = false;
+    bBack.boatSide = 0;
+    bBack.sortKey = (py - 0.5) - playerElev;
+    renderList.push(bBack);
+
+    let bFront = renderPool[poolIdx++] || (renderPool[poolIdx - 1] = {});
+    bFront.isPlayer = false;
+    bFront.isBoatBack = false;
+    bFront.isBoatFront = true;
+    bFront.isBoatOar = false;
+    bFront.boatSide = 0;
+    bFront.sortKey = (py + 0.5) - playerElev;
+    renderList.push(bFront);
+
+    if (boatVertMix < 0.96) {
+      let bOar = renderPool[poolIdx++] || (renderPool[poolIdx - 1] = {});
+      bOar.isPlayer = false;
+      bOar.isBoatBack = false;
+      bOar.isBoatFront = false;
+      bOar.isBoatOar = true;
+      bOar.boatSide = 0;
+      bOar.sortKey = (py + 0.8) - playerElev;
+      renderList.push(bOar);
+    }
+    if (boatVertMix > 0.04) {
+      for (const sgn of [-1, 1]) {
+        let bTwin = renderPool[poolIdx++] || (renderPool[poolIdx - 1] = {});
+        bTwin.isPlayer = false;
+        bTwin.isBoatBack = false;
+        bTwin.isBoatFront = false;
+        bTwin.isBoatOar = true;
+        bTwin.boatSide = sgn;
+        bTwin.sortKey = (py + 0.8) - playerElev;
+        renderList.push(bTwin);
+      }
+    }
+  }
+
+  for (let cy = minCy; cy <= maxCy; cy++) {
+    const cRow = cy * CHUNK_GRID;
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      const chunk = CHUNK_DATA[cRow + cx];
+      if (!chunk || chunk.billboards.length === 0) continue;
+      const list = chunk.billboards;
+      for (let b = 0; b < list.length; b++) {
+        const bb = list[b];
+        if (bb.tx < minTx || bb.tx > maxTx || bb.ty < minTy || bb.ty > maxTy) continue;
+
+        const wx = bb.wx;
+        const wy = bb.wy;
+        const depth = depthPlayer - (wy - py);
+        if (depth <= 12.0) continue;
+
+        const syCurved = K / depth - pitch;
+        if (syCurved <= 0.0005) continue;
+        const sy = fastSyGroundJS(syCurved);
+        if (sy <= 0.002 || sy > 1.6) continue;
+
+        const localZoom = (depthPlayer / depth) * activeZoom;
+        const fog = sy < 0.16 ? Math.pow(1.0 - sy / 0.16, 2.0) * 0.85 : 0.0;
+
+        const distY = (py - wy) / 32.0;
+        const distFadeY = Math.max(0.0, Math.min(1.0, (35.5 - distY) / 7.0));
+        const syScale = Math.max(0.0, Math.min(1.0, (sy - 0.01) / 0.11));
+        const appearY = Math.sin(Math.min(distFadeY, syScale) * Math.PI * 0.5);
+        if (appearY <= 0.02) continue;
+
+        const sx = (wx - px) / depth;
+        const screenX = canvas.width * 0.5 + sx * canvas.height;
+        if (screenX < -320 || screenX > canvas.width + 320) continue;
+
+        const distX = Math.abs(wx - px) / 32.0;
+        const distFadeX = Math.max(0.0, Math.min(1.0, (29.5 - distX) / 3.5));
+        const appearScale = appearY * Math.sin(distFadeX * Math.PI * 0.5);
+        if (appearScale <= 0.02) continue;
+
+        const xNorm = (screenX / canvas.width - 0.5) * 2.0;
+        const curve = xNorm * xNorm * 0.065;
+        const spriteZoom = localZoom * bb.scale * appearScale;
+        const squashY = bb.tall * bb.hVar;
+        const screenY = (sy + baseHorizonY + curve) * canvas.height - 13.0 * squashY * spriteZoom - ((bb.objElev - camElev) * localZoom);
+
+        const swayVal = (bb.swayAmp > 0.0) ? Math.sin(gameTime * 1.9 + bb.tx * 0.7 + bb.ty * 0.5) * bb.swayAmp : 0.0;
+        const plump = (appearScale > 0.3 && appearScale < 0.99) ? (1.0 + Math.sin(appearScale * Math.PI) * 0.05) : 1.0;
+
+        const slot = renderPool[poolIdx++] || (renderPool[poolIdx - 1] = {});
+        slot.isPlayer = false;
+        slot.isBoatBack = false;
+        slot.isBoatFront = false;
+        slot.isBoatOar = false;
+        slot.tx = bb.tx;
+        slot.ty = bb.ty;
+        slot.wx = wx;
+        slot.wy = wy;
+        slot.objElev = bb.objElev;
+        slot.localZoom = localZoom;
+        slot.sortKey = wy - bb.objElev;
+        slot.screenX = screenX;
+        slot.screenY = screenY;
+        slot.spriteZoom = spriteZoom;
+        slot.atlasIdx = bb.atlasIdx;
+        slot.tall = bb.tall;
+        slot.wVar = bb.wVar;
+        slot.hVar = bb.hVar;
+        slot.flipX = bb.flipX;
+        slot.swayVal = swayVal;
+        slot.plump = plump;
+        slot.fog = fog;
+        renderList.push(slot);
+      }
+    }
+  }
+
+  renderList.sort((a, b) => a.sortKey - b.sortKey);
+
+  const maxQuads = Math.min(renderList.length, BATCH_MAX_QUADS);
+  let totalVerts = 0;
+  let playerVertStart = -1;
+  const span = 1.0 / 8.0;
+  const pThreshold = py - playerElev;
+  const speedMag = Math.hypot(velX, velY);
+  const walkBounce = inBoat ? 0.0 : (Math.abs(Math.sin(animTimer * Math.PI * 0.5)) * Math.min(1.0, speedMag));
+  const idleBreath = Math.sin(gameTime * 2.5) * 0.015 * (inBoat ? 1.0 : (1.0 - Math.min(1.0, speedMag)));
+  const cRow = Math.cos(rowPhase);
+  const sRow = Math.sin(rowPhase);
+  const boatBob = (boatScale > 0.02) ? ((Math.sin(gameTime * 3.1) * 1.15 - sRow * 0.65 * rowEffort) * boatScale) : 0.0;
+  const boatLean = (boatScale > 0.02) ? (cRow * rowEffort * 0.042 * boatScale) : 0.0;
+
+  for (let i = 0; i < maxQuads; i++) {
+    const item = renderList[i];
+    if (item.isBoatOar) {
+      const ox = (39 % 8) / 8.0, oy = Math.floor(39 / 8) / 8.0;
+      if (item.boatSide === 0) {
+        const sideFade = Math.min(1.0, (1.0 - boatVertMix) * 1.35);
+        const dirSign = boatFacing;
+        const rotRad = (-0.26 * dirSign) * (1.0 - rowEffort) + (cRow * 0.66 * dirSign) * rowEffort;
+        const oarX = -cRow * 1.8 * rowEffort * dirSign;
+        const oarY = -sRow * 2.1 * rowEffort;
+        const oSqX = dirSign * boatScale * sideFade;
+        const oSqY = boatScale * sideFade;
+        const oNegFlip = (oSqX < 0.0) ? 128.0 : 0.0;
+        totalVerts = writeQuadToBatch(
+          totalVerts, canvas.width, canvas.height,
+          pScreenX + oarX * activeZoom, pScreenY + (4.5 + boatBob + oarY) * activeZoom, activeZoom * 1.12, activeZoom,
+          ox, oy, span, span,
+          oSqX, oSqY, 0.0,
+          px, py + 4.0, playerElev, 4.0,
+          -450.0, -450.0, 0.0, oNegFlip, rotRad
+        );
+      } else {
+        const vertFade = Math.min(1.0, boatVertMix * 1.35);
+        const sgn = item.boatSide;
+        const dirTravel = (playerDir === 1) ? 1.0 : -1.0;
+        const rotRad = -sgn * 0.62 - sgn * (cRow * 0.34 * rowEffort * dirTravel);
+        const mountX = sgn * 11.5;
+        const dipY = -sRow * 2.2 * rowEffort;
+        const oSqX = sgn * boatScale * vertFade * 0.92;
+        const oSqY = boatScale * vertFade * 0.92;
+        const oNegFlip = (oSqX < 0.0) ? 128.0 : 0.0;
+        totalVerts = writeQuadToBatch(
+          totalVerts, canvas.width, canvas.height,
+          pScreenX + mountX * activeZoom, pScreenY + (4.0 + boatBob + dipY) * activeZoom, activeZoom * 1.12, activeZoom,
+          ox, oy, span, span,
+          oSqX, oSqY, 0.0,
+          px, py + 4.0, playerElev, 4.0,
+          -450.0, -450.0, 0.0, oNegFlip, rotRad
+        );
+      }
+    } else if (item.isBoatBack || item.isBoatFront) {
+      const plumpOv = Math.max(0.0, boatScale - 0.85) * 0.25;
+      const bSqX = boatFacing * boatScale * (1.0 + plumpOv + Math.sin(gameTime * 3.1) * 0.025);
+      const bSqY = boatScale * (1.0 - plumpOv * 0.50);
+      const bIdx = item.isBoatFront ? 38 : 37;
+      const bx = (bIdx % 8) / 8.0, by = Math.floor(bIdx / 8) / 8.0;
+      const bNegFlip = (boatFacing < 0) ? 128.0 : 0.0;
+      const hullRoll = boatLean * 0.38 * boatFacing * (1.0 - boatVertMix * 0.65);
+      totalVerts = writeQuadToBatch(
+        totalVerts, canvas.width, canvas.height,
+        pScreenX, pScreenY + (8.0 + boatBob) * activeZoom, activeZoom * 1.15, activeZoom,
+        bx, by, span, span,
+        bSqX, bSqY, 0.0,
+        px, py + 4.0, playerElev, 4.0,
+        -450.0, -450.0, 0.0, bNegFlip, hullRoll
+      );
+    } else if (item.isPlayer) {
+      playerVertStart = totalVerts;
+      const rowPull = (boatScale > 0.02) ? (Math.max(0.0, cRow) * rowEffort * 0.035 * boatScale) : 0.0;
+      const playerLean = (boatScale > 0.02) ? (boatLean * boatFacing * (1.0 - boatVertMix * 0.72)) : 0.0;
+      const sqX = Math.max(0.65, Math.min(1.45, 1.0 - walkBounce * 0.035 + idleBreath - boingSquash * 0.85));
+      const sqY = Math.max(0.65, Math.min(1.45, 1.0 + walkBounce * 0.055 - idleBreath + boingSquash - rowPull));
+      const footAnchorY = ((1.0 - sqY) * 14.0 + 3.0 * boatScale + boatBob) * activeZoom;
+      const pRowMask = (ptx >= 0 && ptx < 512 && pty >= 0 && pty < 512) ? (TERRAIN_U8[(pty * 512 + ptx) * 4 + 3] & 31) : 0;
+      totalVerts = writeQuadToBatch(
+        totalVerts, canvas.width, canvas.height,
+        pScreenX, pScreenY + footAnchorY, activeZoom, activeZoom,
+        pShadowU, pShadowV, pUVSpan, pUVSpan,
+        sqX, sqY, playerLean,
+        px, py + 4.0, playerElev + 2.0 * boatScale, 10.0 - (1.0 - sqY) * 14.0,
+        -999.0, -999.0, 0.0, pRowMask
+      );
+    } else {
+      const ax = (item.atlasIdx % 8) / 8.0;
+      const ay = Math.floor(item.atlasIdx / 8) / 8.0;
+      const squashY = item.tall * item.hVar * item.plump;
+      const scaleToWorld = item.spriteZoom / item.localZoom;
+      const bRowMask = TERRAIN_U8[(item.ty * 512 + item.tx) * 4 + 3] & 31;
+      const allowPlayer = (item.wy >= py - 8.0 && item.wy <= py + 48.0 && Math.abs(item.wx - px) <= 130.0 && Math.abs(item.objElev - playerElev) <= 48.0) ? 32.0 : 0.0;
+      const doFadeFlag = (item.sortKey > pThreshold) ? 64.0 : 0.0;
+      const negFlipFlag = (item.flipX < 0.0) ? 128.0 : 0.0;
+      totalVerts = writeQuadToBatch(
+        totalVerts, canvas.width, canvas.height,
+        item.screenX, item.screenY, item.spriteZoom, item.localZoom,
+        ax, ay, span, span * item.tall,
+        item.flipX * item.wVar / item.plump, squashY, item.swayVal,
+        item.wx, item.wy, item.objElev, 13.0 * squashY * scaleToWorld,
+        item.tx, item.ty, item.fog, bRowMask + allowPlayer + doFadeFlag + negFlipFlag
+      );
+    }
+  }
+
+  gl.useProgram(playerProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER, batchBuf);
+  if (typeof gl.bufferSubData === 'function') {
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, BATCH_F32.subarray(0, totalVerts * BATCH_STRIDE));
+  } else {
+    gl.bufferData(gl.ARRAY_BUFFER, BATCH_F32.subarray(0, totalVerts * BATCH_STRIDE), gl.DYNAMIC_DRAW);
+  }
+  const B_BYTES = BATCH_STRIDE * 4;
+  gl.enableVertexAttribArray(playerLoc.aClip);
+  gl.vertexAttribPointer(playerLoc.aClip,  2, gl.FLOAT, false, B_BYTES, 0);
+  gl.enableVertexAttribArray(playerLoc.aUV);
+  gl.vertexAttribPointer(playerLoc.aUV,    2, gl.FLOAT, false, B_BYTES, 8);
+  gl.enableVertexAttribArray(playerLoc.aLocal);
+  gl.vertexAttribPointer(playerLoc.aLocal, 2, gl.FLOAT, false, B_BYTES, 16);
+  gl.enableVertexAttribArray(playerLoc.aWorld);
+  gl.vertexAttribPointer(playerLoc.aWorld, 3, gl.FLOAT, false, B_BYTES, 24);
+  gl.enableVertexAttribArray(playerLoc.aMeta);
+  gl.vertexAttribPointer(playerLoc.aMeta,  4, gl.FLOAT, false, B_BYTES, 36);
+
+  gl.uniform2f(playerLoc.resolution, canvas.width, canvas.height);
+  gl.uniform1f(playerLoc.zoom, activeZoom);
+  gl.uniform2f(playerLoc.playerCenter, pScreenX, pScreenY);
+  gl.uniform1f(playerLoc.fadeZoom, activeZoom);
+  gl.uniform1i(playerLoc.atlasTex, 1);
+  gl.uniform1i(playerLoc.terrain, 2);
+  gl.uniform1i(playerLoc.objMeta, 3);
+  gl.uniform1i(playerLoc.playerShadowTex, 4);
+  gl.uniform2f(playerLoc.tilemapSize, 512, 512);
+  gl.uniform1f(playerLoc.tileSize, 32);
+  gl.uniform1f(playerLoc.time, gameTime);
+  gl.uniform2f(playerLoc.camTarget, px, py);
+  gl.uniform1f(playerLoc.playerElev, playerElev);
+  gl.uniform1f(playerLoc.camElev, camElev);
+  gl.uniform4f(playerLoc.playerShadowUV, pShadowU, pShadowV, pUVSpan, pUVSpan);
+  gl.uniform3f(playerLoc.lightRay, ATMO.lightX, 1.0, ATMO.lightZ);
+  gl.uniform1f(playerLoc.shadowPower, ATMO.shadowPower);
+  gl.uniform3f(playerLoc.sunLitTint, ATMO.lit[0], ATMO.lit[1], ATMO.lit[2]);
+  gl.uniform3f(playerLoc.shadowCol, ATMO.sh[0], ATMO.sh[1], ATMO.sh[2]);
+  gl.uniform3f(playerLoc.fogCol, ATMO.fog[0], ATMO.fog[1], ATMO.fog[2]);
+  gl.uniform3f(playerLoc.flareCol, ATMO.flare[0], ATMO.flare[1], ATMO.flare[2]);
+  gl.uniform1f(playerLoc.boatAmt, boatScale);
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  const behindCount = (playerVertStart >= 0) ? playerVertStart : totalVerts;
+  if (behindCount > 0) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.uniform1i(playerLoc.tex, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, behindCount);
+  }
+  if (playerVertStart >= 0) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, playerTex);
+    gl.uniform1i(playerLoc.tex, 0);
+    gl.drawArrays(gl.TRIANGLES, playerVertStart, 6);
+    const frontStart = playerVertStart + 6;
+    const frontCount = totalVerts - frontStart;
+    if (frontCount > 0) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.uniform1i(playerLoc.tex, 0);
+      gl.drawArrays(gl.TRIANGLES, frontStart, frontCount);
+    }
+  }
+
+  if (!IS_MOBILE || (perfFrames & 1) === 0) {
+    const targetSunVis = computeSunVisibility(px, py, depthPlayer, K, pitch, renderList);
+    sunVis += (targetSunVis - sunVis) * Math.min(1.0, lastDt * (IS_MOBILE ? 10.0 : 18.0));
+  }
+  if (sunVis > 0.004) {
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(flareProg);
+    gl.bindBuffer(gl.ARRAY_BUFFER, tileQuadBuf);
+    gl.enableVertexAttribArray(flareLoc.aPos);
+    gl.vertexAttribPointer(flareLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(flareLoc.resolution, canvas.width, canvas.height);
+    gl.uniform1f(flareLoc.time, gameTime);
+    gl.uniform1f(flareLoc.sunVis, sunVis);
+    const useSun = ATMO.sunUp > 0.08;
+    gl.uniform2f(flareLoc.sunScreenPos, useSun ? ATMO.sunX : ATMO.moonX, useSun ? ATMO.sunY : ATMO.moonY);
+    gl.uniform3f(flareLoc.flareCol, ATMO.flare[0], ATMO.flare[1], ATMO.flare[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  gl.disable(gl.BLEND);
+}
+
+let audioCtx = null;
+function playJumpSfx(isStepHop) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  if (!audioCtx) audioCtx = new AC();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const n = ATMO.nightAmt;
+  const loudScale = 0.85 + n * 1.15;
+  const peak = Math.min(0.92, (isStepHop ? 0.34 : 0.46) * loudScale);
+
+  osc.type = 'triangle';
+  const fStart = isStepHop ? 130 : 145;
+  const fPeak = isStepHop ? 270 : 340;
+  const fEnd = isStepHop ? 235 : 290;
+  osc.frequency.setValueAtTime(fStart, t);
+  osc.frequency.exponentialRampToValueAtTime(fPeak, t + 0.048);
+  osc.frequency.exponentialRampToValueAtTime(fEnd, t + 0.12);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(peak, t + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14 + n * 0.04);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + 0.19);
+
+  if (n > 0.15) {
+    const hiOsc = audioCtx.createOscillator();
+    const hiGain = audioCtx.createGain();
+    hiOsc.type = 'sine';
+    hiOsc.frequency.setValueAtTime(fPeak * 1.5, t);
+    hiOsc.frequency.exponentialRampToValueAtTime(fEnd * 2.0, t + 0.14);
+    hiGain.gain.setValueAtTime(0.0001, t);
+    hiGain.gain.linearRampToValueAtTime(Math.min(0.32, peak * 0.35 * n), t + 0.01);
+    hiGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    hiOsc.connect(hiGain);
+    hiGain.connect(audioCtx.destination);
+    hiOsc.start(t);
+    hiOsc.stop(t + 0.17);
+  }
+}
+
+let bgmTimer = null;
+let bgmStep = 0;
+function startBgm() {
+  if (bgmTimer) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  if (!audioCtx) audioCtx = new AC();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+  const dayChords = [
+    [174.61, 220.00, 261.63, 329.63],
+    [164.81, 196.00, 246.94, 293.66],
+    [146.83, 174.61, 220.00, 261.63],
+    [130.81, 164.81, 196.00, 246.94]
+  ];
+  const duskChords = [
+    [146.83, 174.61, 220.00, 293.66],
+    [116.54, 146.83, 174.61, 220.00],
+    [196.00, 233.08, 293.66, 349.23],
+    [110.00, 164.81, 196.00, 246.94]
+  ];
+  const nightChords = [
+    [110.00, 164.81, 196.00, 246.94],
+    [174.61, 220.00, 261.63, 329.63],
+    [130.81, 164.81, 196.00, 246.94],
+    [164.81, 196.00, 246.94, 329.63]
+  ];
+  const arpOrder = [0, 2, 1, 3, 2, 1, 3, 2];
+
+  const playNote = (freq, start, dur, type, vol, cutoff) => {
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(vol, start + 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  };
+
+  const tick = () => {
+    if (!audioCtx || document.hidden || !running) return;
+    const t = audioCtx.currentTime + 0.03;
+    const n = ATMO.nightAmt;
+    const bank = (ATMO.label === 'SENJA') ? duskChords : (n > 0.45 ? nightChords : dayChords);
+    const chord = bank[Math.floor(bgmStep / 8) % bank.length];
+    const cutoff = 950 - n * 420;
+    const bVol = 1.0 - n * 0.25;
+
+    if (bgmStep % 8 === 0) {
+      playNote(chord[0] * 0.5, t, 2.5, 'sine', 0.065 * bVol, Math.max(360, cutoff * 0.55));
+      playNote(chord[1], t, 2.4, 'sine', 0.035 * bVol, cutoff * 0.8);
+      playNote(chord[2], t, 2.4, 'sine', 0.030 * bVol, cutoff * 0.8);
+    }
+    if (n < 0.7 || (bgmStep & 1) === 0) {
+      const note = chord[arpOrder[bgmStep % 8]] * (bgmStep % 16 === 15 ? 2.0 : 1.0);
+      playNote(note, t, n > 0.6 ? 0.55 : 0.34, n > 0.6 ? 'sine' : 'triangle', 0.044 * bVol, cutoff);
+    }
+    bgmStep++;
+  };
+
+  tick();
+  bgmTimer = setInterval(tick, 320);
+}
+
+const SPEED = 220;
+let inBoat = false, boatScale = 0.0, boatScaleVel = 0.0, boatFacing = 1.0;
+let boatVertMix = 0.0, rowPhase = 0.0, rowEffort = 0.0;
+let perfAccDt = 0, perfFrames = 0;
+
+function loop(now) {
+  requestAnimationFrame(loop);
+
+  if (document.hidden) { lastTime = 0; return; }
+  if (!lastTime) lastTime = now;
+
+  const rawMs = Math.max(0, now - lastTime);
+  const dt = Math.min(0.05, rawMs * 0.001);
+  lastDt = dt > 0 ? dt : 0.016;
+  lastTime = now;
+
+  if (running) {
+    gameTime += dt;
+
+    let ix = 0, iy = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+    ix += joyX;
+    iy += joyY;
+    const mag = Math.hypot(ix, iy);
+    if (mag > 1) { ix /= mag; iy /= mag; }
+
+    if (mag > 0.08) {
+      if (Math.abs(ix) > Math.abs(iy)) {
+        playerDir = (ix > 0) ? 2 : 3;
+      } else {
+        playerDir = (iy > 0) ? 0 : 1;
+      }
+      if (inBoat) {
+        animTimer += dt * 4.5;
+        playerFrame = (Math.floor(animTimer * 0.5) % 2 === 0) ? 1 : 3;
+      } else {
+        animTimer += dt * 9.0;
+        playerFrame = Math.floor(animTimer) % 4;
+      }
+    } else {
+      animTimer += dt * 2.5;
+      playerFrame = (Math.floor(animTimer) % 2 === 0) ? 1 : 3;
+    }
+
+    const prevPx = PLAYER_F32[0];
+    const prevPy = PLAYER_F32[1];
+    const curSpeed = inBoat ? 268 : SPEED;
+    if (Math.abs(ix) > 0.12) boatFacing = (ix > 0) ? 1.0 : -1.0;
+    WASM.move_player(ix * curSpeed * dt, iy * curSpeed * dt);
+
+    const prevTx = Math.floor(prevPx / 32);
+    const prevTy = Math.floor(prevPy / 32);
+    const currTx = Math.floor(PLAYER_F32[0] / 32);
+    const currTy = Math.floor(PLAYER_F32[1] / 32);
+    if (currTx >= 0 && currTx < 512 && currTy >= 0 && currTy < 512) {
+      const prevE = ELEVATION_U8[prevTy * 512 + prevTx];
+      const currE = ELEVATION_U8[currTy * 512 + currTx];
+      if (currE - prevE > 1) {
+        PLAYER_F32[0] = prevPx;
+        PLAYER_F32[1] = prevPy;
+      }
+    }
+
+    const px = PLAYER_F32[0];
+    const py = PLAYER_F32[1];
+
+    const ptx = Math.floor(px / 32);
+    const pty = Math.floor(py / 32);
+    const targetElev = ELEVATION_U8[pty * 512 + ptx] * 16.0;
+
+    if (targetElev > lastTargetElev && playerElev <= targetElev) {
+      playerVelZ = Math.max(playerVelZ, 215.0);
+      boingSquash = 0.24;
+      playJumpSfx(true);
+    } else if (keys['Space'] && playerElev <= targetElev + 0.5 && playerVelZ <= 5.0) {
+      playerVelZ = 245.0;
+      boingSquash = 0.26;
+      playJumpSfx(false);
+    }
+    lastTargetElev = targetElev;
+
+    playerVelZ -= 1150.0 * dt;
+    playerElev += playerVelZ * dt;
+
+    if (playerElev <= targetElev) {
+      if (playerVelZ < -45.0) {
+        boingSquash = Math.max(-0.32, playerVelZ * 0.0014);
+        playerVelZ = (playerVelZ < -125.0) ? (-playerVelZ * 0.26) : 0.0;
+      } else {
+        playerVelZ = 0.0;
+      }
+      playerElev = targetElev;
+    }
+
+    const onWater = (TILEMAP_U8[pty * 512 + ptx] === 0) && (playerElev <= 2.0);
+    if (onWater !== inBoat) {
+      inBoat = onWater;
+      boingSquash = onWater ? -0.18 : 0.18;
+    }
+    boatScaleVel += (((inBoat ? 1.0 : 0.0) - boatScale) * 260.0 - boatScaleVel * 14.0) * dt;
+    boatScale = Math.max(0.0, boatScale + boatScaleVel * dt);
+
+    const rowTargetEffort = (inBoat && mag > 0.08) ? Math.min(1.0, mag) : 0.0;
+    rowEffort += (rowTargetEffort - rowEffort) * Math.min(1.0, dt * 7.5);
+    rowPhase += dt * (2.0 + 4.8 * rowEffort);
+    const vertTarget = (playerDir === 0 || playerDir === 1) ? 1.0 : 0.0;
+    boatVertMix += (vertTarget - boatVertMix) * Math.min(1.0, dt * 10.0);
+
+    boingVel += (-boingSquash * 240.0 - boingVel * 11.5) * dt;
+    boingSquash += boingVel * dt;
+
+    camElev += (targetElev - camElev) * Math.min(1.0, dt * 8.0);
+
+    const invMax = dt > 0.0001 ? 1.0 / (SPEED * dt) : 0.0;
+    const tvx = (px - prevPx) * invMax;
+    const tvy = (py - prevPy) * invMax;
+    const smooth = 1.0 - Math.exp(-dt * 14.0);
+    velX += (tvx - velX) * smooth;
+    velY += (tvy - velY) * smooth;
+    const activeZoom = getActiveZoom();
+    const viewW = canvas.width / activeZoom;
+    const viewH = canvas.height / activeZoom;
+    let cx = px - viewW * 0.5;
+    let cy = py - viewH * 0.5;
+    if (WORLD_W > viewW) cx = Math.max(0, Math.min(WORLD_W - viewW, cx));
+    else cx = (WORLD_W - viewW) * 0.5;
+    if (WORLD_H > viewH) cy = Math.max(0, Math.min(WORLD_H - viewH, cy));
+    else cy = (WORLD_H - viewH) * 0.5;
+    camX = Math.floor(cx);
+    camY = Math.floor(cy);
+
+    render();
+
+    perfAccDt += dt;
+    perfFrames++;
+    if (perfAccDt >= 1.2) {
+      const avgDt = perfAccDt / perfFrames;
+      if (avgDt > 0.0225 && resScale > RES_MIN) {
+        resScale = Math.max(RES_MIN, +(resScale - 0.10).toFixed(2));
+        resizeCanvas();
+      } else if (avgDt < 0.0145 && resScale < RES_MAX) {
+        resScale = Math.min(RES_MAX, +(resScale + 0.06).toFixed(2));
+        resizeCanvas();
+      }
+      perfAccDt = 0;
+      perfFrames = 0;
+    }
+
+    fpsAcc += dt; fpsCount++;
+    if (fpsAcc >= 0.5) {
+      const fps = Math.round(fpsCount / fpsAcc);
+      elFps.textContent = `${fps} FPS`;
+      const tx = Math.floor(px / 32);
+      const ty = Math.floor(py / 32);
+      elCoord.textContent = `X:${tx} Y:${ty} L:${ELEVATION_U8[pty * 512 + ptx]} • ${BIOME_NAMES[BIOME_U8[pty * 512 + ptx]]} • ${ATMO.label}${inBoat ? ' • PERAHU' : ''}`;
+      fpsAcc = 0; fpsCount = 0;
+    }
+  } else {
+    render();
+  }
+}
+
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
